@@ -43,6 +43,18 @@ public class dialog_sos_emergency extends AppCompatActivity {
 
         db = new RedSOSDb(this);
 
+        // Leer la ubicación que MainActivity envía en el Bundle (si la hay)
+        Bundle datos = getIntent().getExtras();
+        final double latSOS;
+        final double lonSOS;
+        if (datos != null && datos.containsKey("lat") && datos.containsKey("lon")) {
+            latSOS = datos.getDouble("lat");
+            lonSOS = datos.getDouble("lon");
+        } else {
+            latSOS = MiUbicacion.IQUIQUE.latitude;
+            lonSOS = MiUbicacion.IQUIQUE.longitude;
+        }
+
         btnCancelar = findViewById(R.id.btn_cancelar_sos);
         btnAsalto = findViewById(R.id.btn_sos_asalto);
         btnAccidente = findViewById(R.id.btn_sos_accidente);
@@ -55,11 +67,9 @@ public class dialog_sos_emergency extends AppCompatActivity {
 
         View.OnClickListener enviarAlerta = v -> {
             String tipo = ((Button) v).getText().toString();
-            double lat = MiUbicacion.IQUIQUE.latitude;
-            double lon = MiUbicacion.IQUIQUE.longitude;
 
             executor.execute(() -> {
-                db.insertarReporte(tipo, "Emergencia reportada", lat, lon, null);
+                db.insertarReporte(tipo, "Emergencia reportada", latSOS, lonSOS, null);
                 runOnUiThread(() -> {
                     Toast.makeText(this, "🚨 Alerta: " + tipo + " guardada",
                             Toast.LENGTH_LONG).show();
