@@ -40,13 +40,12 @@
             android:layout_marginTop="4dp"/>
 
         <TextView
+            android:textAppearance="@style/TextAppearance.RedSOS.Titulo"
+            android:accessibilityHeading="true"
             android:id="@+id/tituloAgregar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="AGREGAR CONTACTO"
-            android:textColor="@color/text_primary"
-            android:textStyle="bold"
-            android:textSize="18sp"
             app:layout_constraintTop_toBottomOf="@id/iconoAgregar"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -144,14 +143,11 @@
 
         <!-- Botón Guardar -->
         <com.google.android.material.button.MaterialButton
+            style="@style/Widget.RedSOS.BotonPrincipal"
             android:id="@+id/btnGuardarContacto"
             android:layout_width="0dp"
             android:layout_height="60dp"
             android:text="GUARDAR CONTACTO"
-            android:textColor="@color/white"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:cornerRadius="16dp"
             app:backgroundTint="@color/status_green"
             app:layout_constraintTop_toBottomOf="@id/layoutTelefono"
             app:layout_constraintStart_toStartOf="parent"

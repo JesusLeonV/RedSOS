@@ -1,28 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tarjeta reutilizable para un contacto de emergencia -->
+<!-- Tarjeta reutilizable para un contacto de emergencia (usa el estilo Widget.RedSOS.Tarjeta del tema) -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:cardBackgroundColor="@color/superficie"
-    app:strokeColor="@color/neutral_border"
-    app:strokeWidth="1dp">
+    android:layout_marginBottom="10dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="14dp">
+        android:paddingVertical="12dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="10dp">
 
+        <!-- Avatar circular -->
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_avatar"
+            android:gravity="center"
             android:text="👤"
-            android:textSize="32sp"/>
+            android:textSize="24sp"
+            android:importantForAccessibility="no" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -37,8 +39,10 @@
                 android:layout_height="wrap_content"
                 android:text="Nombre"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold"/>
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/txtDetalleContacto"
@@ -46,27 +50,26 @@
                 android:layout_height="wrap_content"
                 android:text="Parentesco · teléfono"
                 android:textColor="@color/text_secondary"
-                android:textSize="15sp"/>
+                android:textSize="15sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnEliminarContacto"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@android:drawable/ic_menu_delete"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:src="@drawable/ic_borrar"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Eliminar contacto"
-            android:layout_marginEnd="4dp"/>
+            android:contentDescription="@string/cd_eliminar_contacto"
+            app:tint="@color/text_secondary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLlamarContacto"
+            style="@style/Widget.RedSOS.BotonLlamar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="44dp"
-            android:text="📞 Llamar"
-            android:textColor="@color/white"
-            android:textSize="15sp"
-            app:cornerRadius="12dp"
-            app:backgroundTint="@color/status_green"/>
+            android:layout_marginStart="4dp"
+            app:backgroundTint="@color/status_green" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

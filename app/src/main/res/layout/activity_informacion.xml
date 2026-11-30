@@ -39,13 +39,12 @@
 
         <!-- Título de la pantalla -->
         <TextView
+            android:textAppearance="@style/TextAppearance.RedSOS.Titulo"
+            android:accessibilityHeading="true"
             android:id="@+id/tituloInformacion"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="INFORMACIÓN PERSONAL"
-            android:textColor="@color/text_primary"
-            android:textStyle="bold"
-            android:textSize="18sp"
             app:layout_constraintTop_toBottomOf="@id/iconoInfo"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -362,14 +361,11 @@
 
         <!-- Botón Guardar Información -->
         <com.google.android.material.button.MaterialButton
+            style="@style/Widget.RedSOS.BotonPrincipal"
             android:id="@+id/btninformacion"
             android:layout_width="0dp"
             android:layout_height="60dp"
             android:text="GUARDAR INFORMACIÓN"
-            android:textColor="@color/white"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            app:cornerRadius="16dp"
             app:backgroundTint="@color/status_green"
             app:layout_constraintTop_toBottomOf="@id/layoutObservaciones"
             app:layout_constraintStart_toStartOf="parent"

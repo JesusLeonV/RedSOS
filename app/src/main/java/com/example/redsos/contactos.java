@@ -26,6 +26,7 @@ public class contactos extends AppCompatActivity implements ContactoAdapter.OnCo
 
     private Button btnVolver, btnAgregarContacto;
     private RecyclerView recyclerContactos;
+    private View txtSinContactos;
     private ContactoAdapter adapter;
     private RedSOSDb db;
     private ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -46,6 +47,7 @@ public class contactos extends AppCompatActivity implements ContactoAdapter.OnCo
         btnVolver = findViewById(R.id.btnVolver);
         btnAgregarContacto = findViewById(R.id.btnAgregarContacto);
         recyclerContactos = findViewById(R.id.recyclerContactos);
+        txtSinContactos = findViewById(R.id.txtSinContactos);
 
         adapter = new ContactoAdapter(this);
         recyclerContactos.setLayoutManager(new LinearLayoutManager(this));
@@ -70,7 +72,11 @@ public class contactos extends AppCompatActivity implements ContactoAdapter.OnCo
     private void cargarContactos() {
         executor.execute(() -> {
             java.util.List<String[]> contactos = db.obtenerTodosContactos();
-            runOnUiThread(() -> adapter.actualizar(contactos));
+            runOnUiThread(() -> {
+                adapter.actualizar(contactos);
+                // Si no hay contactos se muestra un aviso en vez de un espacio vacío
+                txtSinContactos.setVisibility(contactos.isEmpty() ? View.VISIBLE : View.GONE);
+            });
         });
     }
 
