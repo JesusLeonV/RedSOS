@@ -1,129 +1,141 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pantalla 4: Modal de Activación de Emergencia (SOS) -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    Pantalla de activación de la alerta SOS.
+    Va dentro de un ScrollView para que en celulares chicos o con letra
+    grande no se corte el botón de cancelar.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@color/fondo"
-    android:padding="24dp"
-    android:gravity="center_horizontal"
+    android:fillViewport="true"
     tools:context=".dialog_sos_emergency">
 
-    <!-- CONTADOR REGRESIVO -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="⚠️ ACTIVANDO ALERTA SOS"
-        android:textColor="@color/rojo_texto"
-        android:textSize="20sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/txt_contador_sos"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="10"
-        android:textColor="@color/rojo_texto"
-        android:textSize="72sp"
-        android:textStyle="bold"
-        android:layout_marginTop="16dp" />
-
-    <TextView
-        android:id="@+id/txt_aviso_contador"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="Se enviará un SOS general en 10 s si no eliges un tipo"
-        android:textColor="@color/text_secondary"
-        android:textSize="15sp" />
-
-    <!-- DATOS DESPACHADOS -->
-    <com.google.android.material.card.MaterialCardView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        app:cardCornerRadius="12dp"
-        app:cardElevation="0dp"
-        app:cardBackgroundColor="@color/superficie"
-        app:strokeColor="@color/neutral_border"
-        app:strokeWidth="1dp">
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="20dp">
 
-        <LinearLayout
+        <!-- ===== CUENTA REGRESIVA ===== -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚠️ ACTIVANDO ALERTA SOS"
+            android:textColor="@color/rojo_texto"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:accessibilityHeading="true" />
+
+        <TextView
+            android:id="@+id/txt_contador_sos"
+            android:layout_width="132dp"
+            android:layout_height="132dp"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_contador"
+            android:gravity="center"
+            android:text="10"
+            android:textColor="@color/rojo_texto"
+            android:textSize="60sp"
+            android:textStyle="bold"
+            android:accessibilityLiveRegion="polite" />
+
+        <TextView
+            android:id="@+id/txt_aviso_contador"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Se enviará un SOS general en 10 s si no eliges un tipo"
+            android:textColor="@color/text_secondary"
+            android:textSize="16sp" />
+
+        <!-- ===== DATOS QUE SE ENVIARÁN ===== -->
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
+            android:layout_marginTop="20dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="DATOS QUE SE ENVIARÁN"
-                android:textColor="@color/text_primary"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:orientation="vertical"
+                android:padding="16dp">
 
-            <TextView
-                android:id="@+id/txt_datos_sos"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Cargando datos..."
-                android:textColor="@color/text_secondary"
-                android:textSize="15sp"
-                android:layout_marginTop="8dp" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DATOS QUE SE ENVIARÁN"
+                    android:textAppearance="@style/TextAppearance.RedSOS.Seccion" />
 
-    <!-- SELECCIÓN RÁPIDA DE TIPO DE EMERGENCIA -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="TIPO DE EMERGENCIA"
-        android:textColor="@color/text_primary"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:layout_marginTop="20dp" />
+                <TextView
+                    android:id="@+id/txt_datos_sos"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingExtra="4dp"
+                    android:text="Cargando datos..."
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-    <Button
-        android:id="@+id/btn_sos_asalto"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="8dp"
-        android:text="🧱 Atrapado / Derrumbe"
-        android:textColor="@color/white"
-        android:textStyle="bold"
-        app:backgroundTint="@color/status_red" />
+        <!-- ===== TIPO DE EMERGENCIA ===== -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="¿QUÉ ESTÁ PASANDO?"
+            android:textAppearance="@style/TextAppearance.RedSOS.Seccion"
+            android:accessibilityHeading="true" />
 
-    <Button
-        android:id="@+id/btn_sos_accidente"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="6dp"
-        android:text="🚑 Herido / Emergencia médica"
-        android:textColor="@color/white"
-        android:textStyle="bold"
-        app:backgroundTint="@color/status_yellow" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sos_asalto"
+            style="@style/Widget.RedSOS.BotonPrincipal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="64dp"
+            android:layout_marginTop="10dp"
+            android:text="🧱  Atrapado / Derrumbe"
+            android:textSize="17sp"
+            app:backgroundTint="@color/status_red" />
 
-    <Button
-        android:id="@+id/btn_sos_mecanica"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="6dp"
-        android:text="🔥 Incendio / Fuga de gas"
-        android:textColor="@color/white"
-        android:textStyle="bold"
-        app:backgroundTint="@color/neutral_slate" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sos_accidente"
+            style="@style/Widget.RedSOS.BotonPrincipal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="64dp"
+            android:layout_marginTop="10dp"
+            android:text="🚑  Herido / Emergencia médica"
+            android:textSize="17sp"
+            app:backgroundTint="@color/status_yellow" />
 
-    <!-- CANCELAR (botón destacado inferior) -->
-    <Button
-        android:id="@+id/btn_cancelar_sos"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="20dp"
-        android:text="CANCELAR ALERTA (FALSA ALARMA)"
-        android:textStyle="bold"
-        style="@style/Widget.Material3.Button.OutlinedButton" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_sos_mecanica"
+            style="@style/Widget.RedSOS.BotonPrincipal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="64dp"
+            android:layout_marginTop="10dp"
+            android:text="🔥  Incendio / Fuga de gas"
+            android:textSize="17sp"
+            app:backgroundTint="@color/neutral_slate" />
 
-</LinearLayout>
+        <!-- CANCELAR: separado de los demás para no tocarlo por error -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cancelar_sos"
+            style="@style/Widget.RedSOS.BotonSecundario"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="60dp"
+            android:layout_marginTop="28dp"
+            android:text="CANCELAR (FALSA ALARMA)" />
+
+    </LinearLayout>
+</ScrollView>
