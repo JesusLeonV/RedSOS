@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "91067210586",
+    "project_id": "redsos-a093d",
+    "storage_bucket": "redsos-a093d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:91067210586:android:c11746ba40a373cf59b163",
+        "android_client_info": {
+          "package_name": "com.example.redsos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLr64hQ7cik9UelrdlzrkJFAD4NC_QNGw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
