@@ -1,6 +1,7 @@
 package com.example.redsos;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -99,6 +100,23 @@ public final class MiUbicacion {
 
         fusedClient = LocationServices.getFusedLocationProviderClient(ctx);
 
+        // El permiso se revisó arriba, pero el usuario lo puede quitar desde Ajustes
+        // en cualquier momento: si pasa, se usa el respaldo en vez de caerse
+        try {
+            pedirUltimaUbicacion(ctx, cb);
+        } catch (SecurityException e) {
+            cb.onUbicacion(IQUIQUE, false);
+        }
+    }
+
+    /**
+     * Pide la última ubicación conocida; si no hay, devuelve el respaldo y espera al GPS.
+     * @param ctx el contexto (una Activity)
+     * @param cb el callback que recibe la ubicación
+     * @throws SecurityException si el permiso de ubicación fue revocado
+     */
+    @SuppressLint("MissingPermission") // el permiso se revisa en obtener() y se captura SecurityException
+    private static void pedirUltimaUbicacion(Context ctx, Callback cb) {
         fusedClient.getLastLocation()
                 .addOnSuccessListener((Activity) ctx, new OnSuccessListener<Location>() {
                     @Override
