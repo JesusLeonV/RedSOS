@@ -104,13 +104,28 @@ com.example.redsos/
    ```
    MAPS_API_KEY=TU_API_KEY_AQUI
    ```
-4. Configurar Firebase (proyecto `redsos-a093d`, el `google-services.json` ya está en `app/`):
-   - **Authentication** → Sign-in method → activar **Correo electrónico/contraseña**
-   - **Realtime Database** → crear la base. Si no queda en `us-central1`, cambiar `URL_DB` en `FirebaseRefs.java`
-   - **Storage** → crear el bucket
-   - Publicar las reglas: `npm i -g firebase-tools`, `firebase login` y `firebase deploy --only database,storage` (o copiarlas a mano en la consola)
+4. Configurar Firebase en la [consola](https://console.firebase.google.com/project/redsos-a093d) (el `google-services.json` ya está en `app/`). **Sin esto no se pueden crear cuentas**: Firebase responde `CONFIGURATION_NOT_FOUND`.
+   - **Authentication** → **Comenzar** → pestaña *Sign-in method* → **Correo electrónico/contraseña** → Habilitar → Guardar
+   - **Realtime Database** → **Crear base de datos** → ubicación **Estados Unidos (us-central1)** → *modo bloqueado*. Si se elige otra región, cambiar `URL_DB` en `FirebaseRefs.java`
+   - **Storage** → **Comenzar**. Los buckets nuevos (`*.firebasestorage.app`) piden el plan **Blaze**; el uso de la app cabe en la capa gratuita, pero hay que asociar una cuenta de facturación. Sin Storage la app funciona igual, solo no se suben las fotos
+   - Publicar las reglas: `npm i -g firebase-tools`, `firebase login` y `firebase deploy --only database,storage` (o copiar el contenido de `database.rules.json` y `storage.rules` en la pestaña *Reglas* de cada servicio)
 5. Sincronizar Gradle (**Sync Now**)
 6. Ejecutar en un dispositivo real o emulador (mínimo Android 10 / API 29)
+
+## Pruebas
+
+Pruebas unitarias en `app/src/test` con JUnit y [Robolectric](https://robolectric.org/) (corre SQLite y clases de Android en el computador, sin emulador):
+
+```
+gradlew testDebugUnitTest
+```
+
+| Clase | Qué prueba |
+|---|---|
+| `RedSOSDbTest` | CRUD completo de contactos, perfil sin duplicados, reportes con clave de Firebase, banderas de sincronización e inyección SQL |
+| `MigracionTest` | Actualizar desde la base v3 a la v5 sin perder datos |
+| `LoginActivityTest` | Validación de correo/contraseña y mensajes de error de Firebase |
+| `UtilidadesTest` | Formato de teléfonos chilenos, ubicación aproximada, check-ins privados |
 
 ## Permisos usados
 
