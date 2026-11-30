@@ -40,6 +40,7 @@ RedSOS es una aplicación Android de emergencia. Permite reportar incidentes con
 - **Multihilo:** `ExecutorService` (hilos secundarios para BD y cámara, sin ANR)
 - **Cámara:** `ACTION_IMAGE_CAPTURE` con URI segura de `FileProvider`
 - **Seguridad:** consultas parametrizadas (`selectionArgs`), `exported="false"`, `FLAG_SECURE` en pantallas sensibles
+- **Nube:** Firebase Auth (correo/contraseña), Realtime Database (`push()`, `ValueEventListener`, persistencia offline) y Firebase Storage
 
 ## Documentación técnica
 
@@ -77,6 +78,9 @@ com.example.redsos/
 ├── mapa.java                  ← Mapa con marcadores desde SQLite + cámara
 ├── contactos.java             ← Lista de contactos con RecyclerView
 ├── agregarcontacto.java       ← Formulario para agregar contactos
+├── LoginActivity.java         ← Login y registro con Firebase Auth (pantalla de inicio)
+├── FirebaseRefs.java          ← Rutas de Realtime Database y Storage
+├── SincronizadorFirebase.java ← Sube SQLite → Firebase (push, Storage) en segundo plano
 ├── informacion.java           ← Perfil del usuario (datos médicos)
 ├── auxilios.java              ← Información de auxilios
 ├── dialog_sos_emergency.java  ← Alerta SOS
@@ -100,13 +104,18 @@ com.example.redsos/
    ```
    MAPS_API_KEY=TU_API_KEY_AQUI
    ```
-4. Sincronizar Gradle (**Sync Now**)
-5. Ejecutar en un dispositivo real o emulador (mínimo Android 10 / API 29)
+4. Configurar Firebase (proyecto `redsos-a093d`, el `google-services.json` ya está en `app/`):
+   - **Authentication** → Sign-in method → activar **Correo electrónico/contraseña**
+   - **Realtime Database** → crear la base. Si no queda en `us-central1`, cambiar `URL_DB` en `FirebaseRefs.java`
+   - **Storage** → crear el bucket
+   - Publicar las reglas: `npm i -g firebase-tools`, `firebase login` y `firebase deploy --only database,storage` (o copiarlas a mano en la consola)
+5. Sincronizar Gradle (**Sync Now**)
+6. Ejecutar en un dispositivo real o emulador (mínimo Android 10 / API 29)
 
 ## Permisos usados
 
 - `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — geolocalización del usuario
-- `INTERNET` / `ACCESS_NETWORK_STATE` — tiles del mapa de Google y respaldo al servidor
+- `INTERNET` / `ACCESS_NETWORK_STATE` — tiles del mapa de Google y sincronización con Firebase
 
 > Aplicamos el principio de mínimo privilegio: solo se declaran los permisos que el código usa hoy.
 
@@ -117,21 +126,51 @@ com.example.redsos/
 - `FileProvider` con URIs `content://` seguras para la cámara
 - `FLAG_SECURE` en la pantalla de datos médicos y en la alerta SOS (bloquea capturas)
 - Auditoría de permisos: se removieron los que no se usaban
+- Solo `LoginActivity` es `exported="true"` (la abre el launcher)
+- La base de datos y las fotos se excluyen del respaldo automático de Android (`data_extraction_rules.xml` / `backup_rules.xml`) porque tienen datos médicos
+- Migraciones de SQLite por versión (`onUpgrade`) sin borrar los datos del usuario
+- Reglas de seguridad de Firebase (ver sección Firebase): ningún nodo queda abierto
+- Sin llaves secretas en el APK: la nube se protege con la sesión de Firebase Auth y las reglas
 
-## Respaldo en el servidor
+## Backend en la nube con Google Firebase
 
-Los datos se guardan **siempre en local** (SQLite) y además se suben a un servidor propio como respaldo:
+Los datos se guardan **siempre primero en SQLite** porque la app tiene que funcionar sin internet. Firebase se usa como respaldo y para compartir los reportes con la comunidad.
 
-1. Al abrir la app, `RespaldoServidor` lee en un hilo secundario las filas con `sincronizado = 0` (perfil, contactos y reportes).
-2. Las envía en un solo JSON por `POST` a `https://cloudsolutions.cl/api/redsos/backup`.
-3. Si el servidor responde 2xx, esas filas se marcan `sincronizado = 1` y no se vuelven a subir. Si no hay conexión, quedan pendientes y se reintentan la próxima vez.
-4. En el servidor, cada JSON se guarda como archivo en `/home/jesus/backups/redsos/` (servicio `redsos-backup`, Python, systemd).
+### Autenticación (Firebase Auth)
 
-Detalles de seguridad del respaldo:
+- `LoginActivity` es la pantalla de inicio: registro e inicio de sesión con correo y contraseña.
+- **Persistencia de sesión:** si ya hay un usuario (`getCurrentUser() != null`) pasa directo al inicio, incluso sin internet.
+- Botón **Salir** en el inicio (`signOut()`), que limpia el historial de pantallas.
+- Opción **usar sin cuenta**: en una emergencia no se puede obligar a tener internet para entrar; en ese modo todo queda solo en SQLite.
 
-- El endpoint exige la cabecera `X-RedSOS-Key`; sin ella responde `401`.
-- La llave va en `local.properties` (`REDSOS_API_KEY`) — igual que la de Maps — y entra al APK por `BuildConfig`; **no está en el repositorio**.
-- Límite de 5 MB por petición, nombre de archivo generado por el servidor (sin datos del cliente) y rate limit en nginx.
+### Realtime Database (NoSQL jerárquica)
+
+```
+reportes/{pushKey}              ← reportes y alertas SOS (los ve la comunidad)
+    tipo, descripcion, lat, lon, fecha, uid, fotoUrl
+usuarios/{uid}/
+    perfil                      ← ficha médica (solo la lee su dueño)
+    contactos/{idLocal}         ← contactos de emergencia
+    checkins/{pushKey}          ← "estoy bien" (privado, no sale en el mapa público)
+```
+
+- `SincronizadorFirebase` sube en un hilo secundario las filas con `sincronizado = 0` usando `Tasks.await()`.
+- Cada reporte recibe una clave con **`push().getKey()`** que se guarda en SQLite (columna `firebase_key`, migración v5) **antes** de subirlo: si se corta internet y se reintenta, se usa la misma clave y no queda duplicado.
+- Persistencia offline de Firebase activada (`setPersistenceEnabled(true)`): lo que se escribe sin señal queda en cola.
+- **Tiempo real:** el mapa escucha `reportes/` con un **`ValueEventListener`** (últimos 300 por fecha). Se registra en `onStart()` y se quita en `onStop()`. Cuando otra persona reporta algo, el marcador aparece solo.
+
+### Storage (fotos de evidencia)
+
+- Antes de guardar el reporte en la base, la foto se sube a `reportes/{uid}/{clave}.jpg` y en la base queda la **URL https** (`getDownloadUrl()`).
+- La foto se achica a 1600 px / calidad 80 antes de subir (en una emergencia la señal es mala) y al recodificarla se eliminan los datos EXIF, incluido el GPS de la foto.
+- En el mapa, las fotos de otros usuarios se descargan desde Storage con su URL.
+
+### Reglas de seguridad
+
+Están en el repositorio y se publican con Firebase CLI (`firebase deploy --only database,storage`):
+
+- [`database.rules.json`](database.rules.json): solo usuarios con sesión leen `reportes/`; cada uno solo puede crear, editar o borrar **sus propios** reportes (`uid === auth.uid`); se validan tipos y largos (lat entre -90 y 90, descripción ≤ 200, etc.) y se rechazan campos extra. `usuarios/{uid}` solo lo lee y escribe su dueño.
+- [`storage.rules`](storage.rules): solo el dueño sube a `reportes/{suUid}/`, solo imágenes y de máximo 5 MB; leer requiere sesión; todo lo demás está cerrado.
 
 ## Autor
 
