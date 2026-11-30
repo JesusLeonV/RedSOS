@@ -45,6 +45,8 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     private GoogleMap mapaHome;
     private TextView txtCoordenadas;
     private LatLng ubicacionActual = MiUbicacion.IQUIQUE;
+    // false mientras estemos usando el respaldo de Iquique y no el GPS de verdad
+    private boolean ubicacionEsReal = false;
 
     private RedSOSDb db;
     private ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -93,7 +95,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             pedirUbicacion();
         } else {
             MiUbicacion.pedirPermiso(this);
-            txtCoordenadas.setText("-20.2148, -70.1524");
+            txtCoordenadas.setText("-20.2148, -70.1524 (aprox.)");
         }
 
         // Botón de ayuda: abre la pantalla SOS y le manda la ubicación en un Bundle
@@ -105,6 +107,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                 datos.putString("origen", "boton_ayuda");
                 datos.putDouble("lat", ubicacionActual.latitude);
                 datos.putDouble("lon", ubicacionActual.longitude);
+                datos.putBoolean("ubicacion_real", ubicacionEsReal);
                 intent.putExtras(datos);
                 startActivity(intent);
             }
@@ -116,8 +119,9 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             public void onClick(View v) {
                 double lat = ubicacionActual.latitude;
                 double lon = ubicacionActual.longitude;
+                String nota = MiUbicacion.notaPrecision(ubicacionEsReal);
                 executor.execute(() -> {
-                    db.insertarReporte("Seguro", "Estoy bien", lat, lon, null);
+                    db.insertarReporte("Seguro", "Estoy bien" + nota, lat, lon, null);
                     runOnUiThread(() ->
                             Toast.makeText(MainActivity.this, "✅ Estado enviado: Estoy Bien",
                                     Toast.LENGTH_SHORT).show());
@@ -146,8 +150,10 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     private void pedirUbicacion() {
         MiUbicacion.obtener(this, (ubicacion, esReal) -> {
             ubicacionActual = ubicacion;
+            ubicacionEsReal = esReal;
             txtCoordenadas.setText(String.format(Locale.US, "%.5f, %.5f",
-                    ubicacion.latitude, ubicacion.longitude));
+                    ubicacion.latitude, ubicacion.longitude)
+                    + (esReal ? "" : " (aprox.)"));
             if (mapaHome != null) {
                 if (esReal) {
                     mapaHome.animateCamera(CameraUpdateFactory.newLatLngZoom(ubicacion, 15));
@@ -217,8 +223,9 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     private void guardarCheckIn(String estado) {
         double lat = ubicacionActual.latitude;
         double lon = ubicacionActual.longitude;
+        String nota = MiUbicacion.notaPrecision(ubicacionEsReal);
         executor.execute(() -> {
-            db.insertarReporte(estado, "Check-in automatico por sacudida", lat, lon, null);
+            db.insertarReporte(estado, "Check-in automatico por sacudida" + nota, lat, lon, null);
             runOnUiThread(() ->
                     Toast.makeText(this, "✅ Estado guardado: " + estado,
                             Toast.LENGTH_SHORT).show());

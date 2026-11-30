@@ -49,6 +49,18 @@ public final class MiUbicacion {
     private MiUbicacion() {}
 
     /**
+     * Texto que se agrega a la descripción de un reporte cuando la ubicación
+     * no viene del GPS sino del respaldo de Iquique. Así nadie confunde
+     * el centro de la ciudad con el lugar real de la emergencia.
+     *
+     * @param esReal true si la ubicación viene del GPS
+     * @return "" si es real, o " (ubicación aproximada, sin GPS)" si no
+     */
+    public static String notaPrecision(boolean esReal) {
+        return esReal ? "" : " (ubicación aproximada, sin GPS)";
+    }
+
+    /**
      * Revisa si la app ya tiene permiso de ubicación.
      * @param ctx el contexto
      * @return true si ACCESS_FINE o ACCESS_COARSE ya están concedidos
