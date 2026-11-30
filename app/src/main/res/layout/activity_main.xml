@@ -38,6 +38,19 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 android:layout_marginTop="8dp"/>
 
+            <!-- Cerrar sesión de Firebase (arriba a la derecha) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCerrarSesion"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="Salir"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp"
+                app:layout_constraintTop_toTopOf="@id/tituloApp"
+                app:layout_constraintBottom_toBottomOf="@id/tituloApp"
+                app:layout_constraintEnd_toEndOf="parent"/>
+
             <!-- Etiqueta de Ubicación -->
             <TextView
                 android:id="@+id/ubi"

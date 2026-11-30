@@ -141,6 +141,16 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 
         navAuxilios.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, auxilios.class)));
+
+        // Si entró sin cuenta el botón le permite volver al login para iniciar sesión
+        Button btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
+        btnCerrarSesion.setText(FirebaseRefs.usuario() != null ? "Salir" : "Iniciar sesión");
+        btnCerrarSesion.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Cerrar sesión")
+                .setMessage("Tus datos guardados en este celular no se borran.")
+                .setPositiveButton("Salir", (d, w) -> LoginActivity.cerrarSesion(this))
+                .setNegativeButton("Cancelar", null)
+                .show());
     }
 
     /**
