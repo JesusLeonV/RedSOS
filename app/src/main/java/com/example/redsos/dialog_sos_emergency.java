@@ -1,13 +1,13 @@
 package com.example.redsos;
 
 import android.os.Bundle;
-import android.view.View;
+import android.os.CountDownTimer;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -15,14 +15,36 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.redsos.db.RedSOSDb;
 
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Pantalla de alerta SOS.
+ *
+ * Muestra los datos reales que se van a mandar (ubicación del GPS y la ficha
+ * médica del perfil) y un contador de 10 segundos. Si la persona no alcanza a
+ * elegir un tipo de emergencia (por ejemplo porque está herida) se guarda
+ * igual un "SOS general" cuando el contador llega a cero.
+ * Si fue una falsa alarma se puede cancelar antes.
+ */
 public class dialog_sos_emergency extends AppCompatActivity {
 
-    private Button btnCancelar, btnAsalto, btnAccidente, btnMecanica;
+    private static final long DURACION_CONTADOR_MS = 10000;
+    private static final String TIPO_SOS_GENERAL = "SOS general";
+
+    private Button btnCancelar, btnAtrapado, btnHerido, btnIncendio;
+    private TextView txtContador, txtAvisoContador, txtDatos;
     private RedSOSDb db;
     private ExecutorService executor = Executors.newSingleThreadExecutor();
+    private CountDownTimer contador;
+
+    private double latSOS;
+    private double lonSOS;
+    private boolean ubicacionReal;
+
+    // Evita guardar dos veces la misma alerta (ej: toca un botón justo cuando termina el contador)
+    private boolean alertaEnviada = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,41 +67,130 @@ public class dialog_sos_emergency extends AppCompatActivity {
 
         // Leer la ubicación que MainActivity envía en el Bundle (si la hay)
         Bundle datos = getIntent().getExtras();
-        final double latSOS;
-        final double lonSOS;
         if (datos != null && datos.containsKey("lat") && datos.containsKey("lon")) {
             latSOS = datos.getDouble("lat");
             lonSOS = datos.getDouble("lon");
+            ubicacionReal = datos.getBoolean("ubicacion_real", false);
         } else {
             latSOS = MiUbicacion.IQUIQUE.latitude;
             lonSOS = MiUbicacion.IQUIQUE.longitude;
+            ubicacionReal = false;
         }
 
         btnCancelar = findViewById(R.id.btn_cancelar_sos);
-        btnAsalto = findViewById(R.id.btn_sos_asalto);
-        btnAccidente = findViewById(R.id.btn_sos_accidente);
-        btnMecanica = findViewById(R.id.btn_sos_mecanica);
+        btnAtrapado = findViewById(R.id.btn_sos_asalto);
+        btnHerido = findViewById(R.id.btn_sos_accidente);
+        btnIncendio = findViewById(R.id.btn_sos_mecanica);
+        txtContador = findViewById(R.id.txt_contador_sos);
+        txtAvisoContador = findViewById(R.id.txt_aviso_contador);
+        txtDatos = findViewById(R.id.txt_datos_sos);
+
+        cargarDatosAEnviar();
 
         btnCancelar.setOnClickListener(v -> {
+            detenerContador();
             Toast.makeText(this, "Alerta cancelada", Toast.LENGTH_SHORT).show();
             finish();
         });
 
-        View.OnClickListener enviarAlerta = v -> {
-            String tipo = ((Button) v).getText().toString();
+        // Guardo un tipo "limpio" (sin emoji) para que el mapa lo pueda clasificar
+        btnAtrapado.setOnClickListener(v -> enviarAlerta("Atrapado"));
+        btnHerido.setOnClickListener(v -> enviarAlerta("Herido"));
+        btnIncendio.setOnClickListener(v -> enviarAlerta("Incendio"));
 
-            executor.execute(() -> {
-                db.insertarReporte(tipo, "Emergencia reportada", latSOS, lonSOS, null);
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "🚨 Alerta: " + tipo + " guardada",
-                            Toast.LENGTH_LONG).show();
-                    finish();
-                });
+        iniciarContador();
+    }
+
+    /**
+     * Arma el texto de "datos que se enviarán" con la ubicación y lo más
+     * importante de la ficha médica. La lectura de la BD va en otro hilo.
+     */
+    private void cargarDatosAEnviar() {
+        String gps = String.format(Locale.US, "📍 GPS: %.5f, %.5f", latSOS, lonSOS)
+                + (ubicacionReal ? "" : "\n⚠️ Ubicación aproximada: el GPS no respondió");
+        txtDatos.setText(gps);
+
+        executor.execute(() -> {
+            String[] perfil = db.obtenerPerfil();
+            StringBuilder texto = new StringBuilder(gps);
+            if (perfil == null) {
+                texto.append("\n👤 Sin perfil guardado (complétalo en \"Mi perfil\")");
+            } else {
+                agregarLinea(texto, "👤 ", perfil[0]);
+                agregarLinea(texto, "🩸 Sangre: ", perfil[4]);
+                agregarLinea(texto, "⚠️ Alergias: ", perfil[5]);
+                agregarLinea(texto, "💊 Medicamentos: ", perfil[7]);
+            }
+            runOnUiThread(() -> txtDatos.setText(texto.toString()));
+        });
+    }
+
+    /**
+     * Agrega una línea al texto solo si el valor tiene algo.
+     * @param texto el texto que se está armando
+     * @param etiqueta lo que va antes del valor (ej: "🩸 Sangre: ")
+     * @param valor el dato del perfil, puede ser null o vacío
+     */
+    private void agregarLinea(StringBuilder texto, String etiqueta, String valor) {
+        if (valor != null && !valor.trim().isEmpty() && !valor.equals("Seleccionar...")) {
+            texto.append('\n').append(etiqueta).append(valor);
+        }
+    }
+
+    /**
+     * Cuenta regresiva de 10 s. Si llega a cero sin que se elija un tipo,
+     * guarda un SOS general para que la alerta no se pierda.
+     */
+    private void iniciarContador() {
+        contador = new CountDownTimer(DURACION_CONTADOR_MS, 1000) {
+            @Override
+            public void onTick(long msRestantes) {
+                long segundos = (msRestantes + 999) / 1000;
+                txtContador.setText(String.valueOf(segundos));
+                txtAvisoContador.setText("Se enviará un SOS general en " + segundos
+                        + " s si no eliges un tipo");
+            }
+
+            @Override
+            public void onFinish() {
+                txtContador.setText("0");
+                enviarAlerta(TIPO_SOS_GENERAL);
+            }
+        }.start();
+    }
+
+    private void detenerContador() {
+        if (contador != null) {
+            contador.cancel();
+            contador = null;
+        }
+    }
+
+    /**
+     * Guarda la alerta en la tabla reportes (en un hilo aparte) y cierra la pantalla.
+     * @param tipo tipo de emergencia: Atrapado, Herido, Incendio o SOS general
+     */
+    private void enviarAlerta(String tipo) {
+        if (alertaEnviada) return;
+        alertaEnviada = true;
+        detenerContador();
+
+        String descripcion = "Emergencia reportada" + MiUbicacion.notaPrecision(ubicacionReal);
+        executor.execute(() -> {
+            db.insertarReporte(tipo, descripcion, latSOS, lonSOS, null);
+            runOnUiThread(() -> {
+                Toast.makeText(this, "🚨 Alerta: " + tipo + " guardada",
+                        Toast.LENGTH_LONG).show();
+                finish();
             });
-        };
+        });
+    }
 
-        btnAsalto.setOnClickListener(enviarAlerta);
-        btnAccidente.setOnClickListener(enviarAlerta);
-        btnMecanica.setOnClickListener(enviarAlerta);
+    @Override
+    protected void onDestroy() {
+        // Si la pantalla se cierra (ej: botón atrás) el contador no debe seguir corriendo
+        detenerContador();
+        executor.shutdown();
+        super.onDestroy();
     }
 }

@@ -25,16 +25,18 @@
         android:id="@+id/txt_contador_sos"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="5"
+        android:text="10"
         android:textColor="@color/status_red"
         android:textSize="72sp"
         android:textStyle="bold"
         android:layout_marginTop="16dp" />
 
     <TextView
+        android:id="@+id/txt_aviso_contador"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Cancelando en 5s..."
+        android:gravity="center"
+        android:text="Se enviará un SOS general en 10 s si no eliges un tipo"
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
 
@@ -67,7 +69,7 @@
                 android:id="@+id/txt_datos_sos"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="📍 GPS: -18.4783, -70.3126\n🚛 Patente: AB-CD-12\n🏢 Empresa: Transportes XYZ\n📦 Carga: Frutas refrigeradas (4.2°C)"
+                android:text="Cargando datos..."
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp"
                 android:layout_marginTop="8dp" />
@@ -89,7 +91,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_marginTop="8dp"
-        android:text="🚨 Asalto / Inseguridad"
+        android:text="🧱 Atrapado / Derrumbe"
         android:textColor="@color/white"
         android:textStyle="bold"
         app:backgroundTint="@color/status_red" />
@@ -99,7 +101,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_marginTop="6dp"
-        android:text="🚑 Accidente / Emergencia Médica"
+        android:text="🚑 Herido / Emergencia médica"
         android:textColor="@color/white"
         android:textStyle="bold"
         app:backgroundTint="@color/status_yellow" />
@@ -109,7 +111,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:layout_marginTop="6dp"
-        android:text="🛠️ Falla Mecánica Crítica"
+        android:text="🔥 Incendio / Fuga de gas"
         android:textColor="@color/white"
         android:textStyle="bold"
         app:backgroundTint="@color/neutral_slate" />
