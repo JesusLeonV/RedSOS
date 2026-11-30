@@ -32,10 +32,8 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -43,8 +41,13 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
 
     private static final int CODIGO_FOTO = 101;
 
+    // Claves para no perder el reporte en curso si Android cierra la app al abrir la cámara
+    private static final String ESTADO_TIPO = "tipo_pendiente";
+    private static final String ESTADO_FOTO = "ruta_foto_pendiente";
+
     private GoogleMap mMap;
     private LatLng ubicacion = MiUbicacion.IQUIQUE;
+    private boolean ubicacionReal = false;
     private RedSOSDb db;
     private ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -56,7 +59,8 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
     private final List<Marker> marcadoresPeligro = new ArrayList<>();
     private final List<Marker> marcadoresAgua = new ArrayList<>();
     private final List<Marker> marcadoresAyuda = new ArrayList<>();
-    private final Map<String, List<Marker>> marcadoresPorTipo = new HashMap<>();
+    // Check-ins de "estoy bien": no son incidentes, van en azul y sin filtro
+    private final List<Marker> marcadoresSeguros = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +74,11 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
         });
 
         db = new RedSOSDb(this);
+
+        if (savedInstanceState != null) {
+            tipoPendiente = savedInstanceState.getString(ESTADO_TIPO);
+            rutaFotoPendiente = savedInstanceState.getString(ESTADO_FOTO);
+        }
 
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.map);
@@ -101,6 +110,7 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
     private void resolverUbicacion() {
         MiUbicacion.obtener(this, (nueva, esReal) -> {
             ubicacion = nueva;
+            ubicacionReal = esReal;
             if (mMap == null) return;
             cargarReportesDesdeDB();
             if (esReal) {
@@ -164,10 +174,12 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
                 for (Marker m : marcadoresPeligro) m.remove();
                 for (Marker m : marcadoresAgua) m.remove();
                 for (Marker m : marcadoresAyuda) m.remove();
+                for (Marker m : marcadoresSeguros) m.remove();
                 marcadoresAlbergues.clear();
                 marcadoresPeligro.clear();
                 marcadoresAgua.clear();
                 marcadoresAyuda.clear();
+                marcadoresSeguros.clear();
 
                 for (String[] r : reportes) {
                     String tipo = r[1];
@@ -175,9 +187,15 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
                     double lon = Double.parseDouble(r[4]);
                     LatLng punto = new LatLng(lat, lon);
 
+                    // Antes todo lo que no era Albergue/Agua/Ayuda caía en "Peligro",
+                    // entonces un "Estoy bien" salía como zona peligrosa en rojo
                     float color;
                     List<Marker> lista;
                     switch (tipo) {
+                        case "Peligro":
+                            color = BitmapDescriptorFactory.HUE_RED;
+                            lista = marcadoresPeligro;
+                            break;
                         case "Albergue":
                             color = BitmapDescriptorFactory.HUE_GREEN;
                             lista = marcadoresAlbergues;
@@ -186,13 +204,16 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
                             color = BitmapDescriptorFactory.HUE_CYAN;
                             lista = marcadoresAgua;
                             break;
-                        case "Ayuda":
-                            color = BitmapDescriptorFactory.HUE_ORANGE;
-                            lista = marcadoresAyuda;
+                        case "Seguro":
+                        case "Estoy bien":
+                            color = BitmapDescriptorFactory.HUE_AZURE;
+                            lista = marcadoresSeguros;
                             break;
                         default:
-                            color = BitmapDescriptorFactory.HUE_RED;
-                            lista = marcadoresPeligro;
+                            // "Ayuda", alertas SOS (Atrapado, Herido, Incendio, SOS general)
+                            // y "Necesito ayuda" del check-in: son personas pidiendo ayuda
+                            color = BitmapDescriptorFactory.HUE_ORANGE;
+                            lista = marcadoresAyuda;
                             break;
                     }
 
@@ -271,16 +292,39 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
 
     // Guarda el reporte pendiente en SQLite (con o sin ruta de foto)
     private void guardarReporte(String rutaFoto) {
+        // Copio los valores antes de pasar al otro hilo por si cambian mientras tanto
+        final String tipo = tipoPendiente;
+        final double lat = ubicacion.latitude;
+        final double lon = ubicacion.longitude;
+        final boolean esReal = ubicacionReal;
+        if (tipo == null) return;
+
         executor.execute(() -> {
-            db.insertarReporte(tipoPendiente, "Reportado por usuario",
-                    ubicacion.latitude, ubicacion.longitude, rutaFoto);
+            db.insertarReporte(tipo, "Reportado por usuario" + MiUbicacion.notaPrecision(esReal),
+                    lat, lon, rutaFoto);
             runOnUiThread(() -> {
                 cargarReportesDesdeDB();
                 String detalle = (rutaFoto != null) ? " 📷" : "";
-                Toast.makeText(this, "📍 Reporte guardado: " + tipoPendiente + detalle,
-                        Toast.LENGTH_SHORT).show();
+                String aviso = esReal ? "" : "\n⚠️ Sin GPS: se guardó con ubicación aproximada";
+                Toast.makeText(this, "📍 Reporte guardado: " + tipo + detalle + aviso,
+                        Toast.LENGTH_LONG).show();
             });
         });
+        tipoPendiente = null;
+        rutaFotoPendiente = null;
+    }
+
+    /**
+     * Guarda el reporte en curso antes de que Android destruya la pantalla.
+     * Pasa seguido al abrir la cámara en celulares con poca memoria:
+     * al volver, sin esto, el tipo y la ruta de la foto quedaban en null.
+     * @param outState el Bundle donde Android guarda el estado
+     */
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(ESTADO_TIPO, tipoPendiente);
+        outState.putString(ESTADO_FOTO, rutaFotoPendiente);
     }
 
     private String calcularDistancia(LatLng destino) {
