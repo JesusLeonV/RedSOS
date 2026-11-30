@@ -1,11 +1,35 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.RedSOS" parent="Theme.Material3.Light.NoActionBar">
-        <!-- Impide que Android oscurezca los layouts (causaba texto oscuro sobre fondo oscuro) -->
+    <!--
+        Tema base de RedSOS. DayNight cambia solo entre claro y oscuro según
+        el sistema; los colores salen de values/colors.xml y values-night/colors.xml.
+    -->
+    <style name="Base.Theme.RedSOS" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Los colores oscuros los definimos nosotros, no el "force dark" de Android -->
         <item name="android:forceDarkAllowed">false</item>
-        <item name="android:windowBackground">@color/neutral_light</item>
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="android:colorBackground">@color/fondo</item>
+
+        <item name="colorPrimary">@color/status_red</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/rojo_suave</item>
+        <item name="colorOnPrimaryContainer">@color/rojo_texto</item>
+        <item name="colorSecondary">@color/status_green</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/verde_suave</item>
+        <item name="colorOnSecondaryContainer">@color/verde_texto</item>
+        <item name="colorError">@color/status_red</item>
+
+        <item name="colorSurface">@color/superficie</item>
         <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/neutral_border</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+
+        <!-- Estilos por defecto de los componentes -->
+        <item name="materialCardViewStyle">@style/Widget.RedSOS.Tarjeta</item>
+        <item name="textInputStyle">@style/Widget.RedSOS.Campo</item>
+        <item name="chipStyle">@style/Widget.RedSOS.Chip</item>
     </style>
 
     <style name="Theme.RedSOS" parent="Base.Theme.RedSOS" />

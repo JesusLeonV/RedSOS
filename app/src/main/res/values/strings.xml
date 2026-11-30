@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">RedSOS</string>
+
+    <!-- Textos comunes (usados por los estilos) -->
+    <string name="volver">Volver</string>
+    <string name="llamar">Llamar</string>
+
+    <!-- Descripciones para TalkBack (lector de pantalla) -->
+    <string name="cd_pedir_ayuda">Pedir ayuda. Abre la alerta SOS</string>
+    <string name="cd_estoy_bien">Avisar que estoy bien</string>
+    <string name="cd_mapa_inicio">Mapa con tu ubicación actual</string>
+    <string name="cd_eliminar_contacto">Eliminar contacto</string>
+    <string name="cd_mi_ubicacion">Centrar el mapa en mi ubicación</string>
 </resources>

@@ -1,16 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Paleta de RedSOS (modo claro). Los mismos nombres se redefinen en
+    values-night/colors.xml para el modo oscuro, así los layouts no cambian.
+    Todos los textos cumplen contraste WCAG AA (4.5:1) sobre su fondo.
+-->
 <resources>
+    <!-- Fondos y superficies -->
+    <color name="fondo">#F4F5F7</color>
+    <color name="superficie">#FFFFFF</color>
+    <color name="superficie_alta">#ECEEF1</color>
+
     <!-- Tonos Neutros -->
     <color name="neutral_dark">#1A1D21</color>
     <color name="neutral_slate">#343A40</color>
-    <color name="neutral_light">#F1F3F5</color>
-    <color name="neutral_border">#ADB5BD</color>
+    <color name="neutral_light">#F4F5F7</color>
+    <color name="neutral_border">#C9CED4</color>
     <color name="text_primary">#1A1D21</color>
-    <color name="text_secondary">#343A40</color>
+    <color name="text_secondary">#4A5159</color>
     <color name="white">#FFFFFF</color>
 
-    <!-- Estados Funcionales -->
+    <!-- Estados Funcionales (fondos de botones con texto blanco) -->
     <color name="status_green">#1B7A2E</color>
     <color name="status_yellow">#92400E</color>
     <color name="status_red">#B91C1C</color>
+
+    <!-- Versiones suaves para fondos de avisos y chips -->
+    <color name="rojo_suave">#FDECEC</color>
+    <color name="verde_suave">#E6F4E9</color>
+    <color name="ambar_suave">#FEF3C7</color>
+
+    <!-- Texto de color (el rojo de botón se ve muy oscuro como texto en modo oscuro) -->
+    <color name="rojo_texto">#B91C1C</color>
+    <color name="verde_texto">#1B7A2E</color>
+    <color name="ambar_texto">#92400E</color>
 </resources>
