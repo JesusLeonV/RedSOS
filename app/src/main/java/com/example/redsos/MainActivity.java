@@ -2,6 +2,7 @@ package com.example.redsos;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -16,6 +17,7 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -26,6 +28,7 @@ import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
+import com.google.android.material.chip.Chip;
 
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -41,7 +44,9 @@ import java.util.concurrent.Executors;
 public class MainActivity extends AppCompatActivity implements OnMapReadyCallback, SensorEventListener {
 
     private Button btnbn, btnayuda;
-    private Button navInformacion, navMapa, navContactos, navAuxilios;
+    // Las opciones de navegación ahora son tarjetas (MaterialCardView), por eso son View
+    private View navInformacion, navMapa, navContactos, navAuxilios;
+    private Chip chipGps, chipCuenta;
     private GoogleMap mapaHome;
     private TextView txtCoordenadas;
     private LatLng ubicacionActual = MiUbicacion.IQUIQUE;
@@ -80,6 +85,9 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         navContactos = findViewById(R.id.navContactos);
         navAuxilios = findViewById(R.id.navAuxilios);
         txtCoordenadas = findViewById(R.id.coordenadas);
+        chipGps = findViewById(R.id.chipGps);
+        chipCuenta = findViewById(R.id.chipCuenta);
+        mostrarEstadoCuenta();
 
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.mapViewHome);
@@ -95,7 +103,8 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             pedirUbicacion();
         } else {
             MiUbicacion.pedirPermiso(this);
-            txtCoordenadas.setText("-20.2148, -70.1524 (aprox.)");
+            txtCoordenadas.setText("-20.21480, -70.15240");
+            mostrarEstadoGps(false);
         }
 
         // Botón de ayuda: abre la pantalla SOS y le manda la ubicación en un Bundle
@@ -155,6 +164,28 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     }
 
     /**
+     * Cambia el chip de GPS: verde si la ubicación viene del GPS,
+     * ámbar si es la aproximada de respaldo. Así el usuario sabe antes de
+     * pedir ayuda si su ubicación es confiable.
+     * @param esReal true si la ubicación viene del GPS
+     */
+    private void mostrarEstadoGps(boolean esReal) {
+        chipGps.setText(esReal ? "📍 GPS activo" : "📍 Ubicación aproximada");
+        int fondo = esReal ? R.color.verde_suave : R.color.ambar_suave;
+        int texto = esReal ? R.color.verde_texto : R.color.ambar_texto;
+        chipGps.setChipBackgroundColor(ColorStateList.valueOf(ContextCompat.getColor(this, fondo)));
+        chipGps.setTextColor(ContextCompat.getColor(this, texto));
+    }
+
+    /**
+     * Muestra si los datos se respaldan en Firebase o quedan solo en el celular.
+     */
+    private void mostrarEstadoCuenta() {
+        chipCuenta.setText(FirebaseRefs.usuario() != null
+                ? "☁️ Respaldo en la nube" : "📱 Solo en este celular");
+    }
+
+    /**
      * Pide la ubicación al GPS y la muestra en pantalla.
      * Si el GPS responde, también mueve el mapa hacia ahí.
      */
@@ -163,8 +194,8 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
             ubicacionActual = ubicacion;
             ubicacionEsReal = esReal;
             txtCoordenadas.setText(String.format(Locale.US, "%.5f, %.5f",
-                    ubicacion.latitude, ubicacion.longitude)
-                    + (esReal ? "" : " (aprox.)"));
+                    ubicacion.latitude, ubicacion.longitude));
+            mostrarEstadoGps(esReal);
             if (mapaHome != null) {
                 if (esReal) {
                     mapaHome.animateCamera(CameraUpdateFactory.newLatLngZoom(ubicacion, 15));
