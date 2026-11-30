@@ -155,12 +155,19 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         // Si entró sin cuenta el botón le permite volver al login para iniciar sesión
         Button btnCerrarSesion = findViewById(R.id.btnCerrarSesion);
         btnCerrarSesion.setText(FirebaseRefs.usuario() != null ? "Salir" : "Iniciar sesión");
-        btnCerrarSesion.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("Cerrar sesión")
-                .setMessage("Tus datos guardados en este celular no se borran.")
-                .setPositiveButton("Salir", (d, w) -> LoginActivity.cerrarSesion(this))
-                .setNegativeButton("Cancelar", null)
-                .show());
+        btnCerrarSesion.setOnClickListener(v -> {
+            // Sin cuenta no hay nada que cerrar: va directo al login
+            if (FirebaseRefs.usuario() == null) {
+                LoginActivity.cerrarSesion(this);
+                return;
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("Cerrar sesión")
+                    .setMessage("Tus datos guardados en este celular no se borran.")
+                    .setPositiveButton("Salir", (d, w) -> LoginActivity.cerrarSesion(this))
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+        });
     }
 
     /**

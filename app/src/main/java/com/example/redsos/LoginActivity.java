@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.Patterns;
 import android.view.View;
 import android.widget.Button;
@@ -41,6 +42,7 @@ import com.google.firebase.auth.FirebaseAuthWeakPasswordException;
  */
 public class LoginActivity extends AppCompatActivity {
 
+    private static final String TAG = "LoginActivity";
     private static final String PREFS = "redsos_prefs";
     private static final String PREF_MODO_LOCAL = "modo_local";
     private static final int LARGO_MINIMO_CLAVE = 6;
@@ -117,7 +119,15 @@ public class LoginActivity extends AppCompatActivity {
             Toast.makeText(this, "✅ Sesión iniciada", Toast.LENGTH_SHORT).show();
             irAlInicio();
         } else {
-            Toast.makeText(this, mensajeError(tarea.getException()), Toast.LENGTH_LONG).show();
+            Exception error = tarea.getException();
+            // El motivo real queda en Logcat para poder revisarlo (no se muestra al usuario)
+            Log.w(TAG, "falló el login/registro: "
+                    + (error != null ? error.getClass().getSimpleName() + " " + error.getMessage() : "sin detalle"));
+            new AlertDialog.Builder(this)
+                    .setTitle("No se pudo ingresar")
+                    .setMessage(mensajeError(error))
+                    .setPositiveButton("Entendido", null)
+                    .show();
         }
     }
 
@@ -128,13 +138,13 @@ public class LoginActivity extends AppCompatActivity {
      */
     private boolean validarCampos() {
         boolean ok = true;
-        if (!Patterns.EMAIL_ADDRESS.matcher(correo()).matches()) {
+        if (!esCorreoValido(correo())) {
             layoutCorreo.setError("Ingresa un correo válido");
             ok = false;
         } else {
             layoutCorreo.setError(null);
         }
-        if (clave().length() < LARGO_MINIMO_CLAVE) {
+        if (!esClaveValida(clave())) {
             layoutClave.setError("Mínimo " + LARGO_MINIMO_CLAVE + " caracteres");
             ok = false;
         } else {
@@ -144,21 +154,52 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     /**
+     * @param correo el correo escrito
+     * @return true si tiene formato de correo (ej: nombre@dominio.cl)
+     */
+    static boolean esCorreoValido(String correo) {
+        return correo != null && Patterns.EMAIL_ADDRESS.matcher(correo.trim()).matches();
+    }
+
+    /**
+     * @param clave la contraseña escrita
+     * @return true si tiene el largo mínimo que pide Firebase (6)
+     */
+    static boolean esClaveValida(String clave) {
+        return clave != null && clave.length() >= LARGO_MINIMO_CLAVE;
+    }
+
+    /**
      * Traduce el error de Firebase a un mensaje entendible.
      * No se muestra el mensaje original para no dar detalles internos.
+     * Antes los errores de configuración caían en "No se pudo completar"
+     * y no había forma de saber que el problema estaba en la consola de Firebase.
+     *
      * @param e la excepción que devolvió Firebase (puede ser null)
      * @return el texto para mostrar al usuario
      */
-    private String mensajeError(Exception e) {
+    static String mensajeError(Exception e) {
         if (e instanceof FirebaseNetworkException) {
             return "Sin conexión a internet. Intenta de nuevo o usa la app sin cuenta.";
         } else if (e instanceof FirebaseAuthUserCollisionException) {
             return "Ese correo ya tiene una cuenta, usa INGRESAR.";
         } else if (e instanceof FirebaseAuthWeakPasswordException) {
-            return "La contraseña es muy débil.";
+            return "La contraseña es muy débil, usa al menos 6 caracteres.";
         } else if (e instanceof FirebaseAuthInvalidUserException
                 || e instanceof FirebaseAuthInvalidCredentialsException) {
             return "Correo o contraseña incorrectos.";
+        }
+
+        // Errores de configuración del proyecto: vienen como texto dentro del mensaje
+        String detalle = e != null && e.getMessage() != null ? e.getMessage() : "";
+        if (detalle.contains("CONFIGURATION_NOT_FOUND")) {
+            return "El inicio de sesión todavía no está activado en Firebase "
+                    + "(Authentication sin configurar). Mientras tanto puedes usar la app sin cuenta.";
+        } else if (detalle.contains("OPERATION_NOT_ALLOWED")) {
+            return "El inicio con correo y contraseña está desactivado en Firebase. "
+                    + "Mientras tanto puedes usar la app sin cuenta.";
+        } else if (detalle.contains("TOO_MANY_ATTEMPTS") || detalle.contains("blocked")) {
+            return "Demasiados intentos. Espera unos minutos y vuelve a probar.";
         }
         return "No se pudo completar, intenta de nuevo.";
     }
