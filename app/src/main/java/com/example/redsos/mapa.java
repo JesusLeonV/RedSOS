@@ -155,6 +155,7 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
     @Override
     public void onMapReady(GoogleMap googleMap) {
         mMap = googleMap;
+        EstiloMapa.aplicar(this, mMap);
         try {
             if (MiUbicacion.tienePermiso(this)) {
                 mMap.setMyLocationEnabled(true);

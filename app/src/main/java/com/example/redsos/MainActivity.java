@@ -213,6 +213,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     @Override
     public void onMapReady(GoogleMap googleMap) {
         mapaHome = googleMap;
+        EstiloMapa.aplicar(this, mapaHome);
         try {
             if (MiUbicacion.tienePermiso(this)) {
                 mapaHome.setMyLocationEnabled(true);
