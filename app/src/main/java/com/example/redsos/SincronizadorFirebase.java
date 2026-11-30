@@ -1,6 +1,11 @@
 package com.example.redsos;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.net.Uri;
 import android.util.Log;
 
 import com.example.redsos.db.RedSOSDb;
@@ -8,7 +13,12 @@ import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.storage.StorageMetadata;
+import com.google.firebase.storage.StorageReference;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -37,6 +47,7 @@ public final class SincronizadorFirebase {
 
     private static final String TAG = "SincronizadorFirebase";
     private static final long TIMEOUT_SEGUNDOS = 20;
+    private static final int LADO_MAXIMO_FOTO = 1600;
 
     /** Evita dos subidas al mismo tiempo. */
     private static final AtomicBoolean EN_CURSO = new AtomicBoolean(false);
@@ -186,11 +197,103 @@ public final class SincronizadorFirebase {
             datos.put("fecha", Long.parseLong(r[6]));
             datos.put("uid", uid);
 
+            // Si el reporte tiene foto, primero se sube a Storage y en la base
+            // queda guardada la URL https de descarga
+            String rutaFoto = r[5];
+            if (rutaFoto != null && !esCheckinPrivado(tipo) && new File(rutaFoto).exists()) {
+                datos.put("fotoUrl", subirFoto(rutaFoto, uid, clave));
+            }
+
             esperar(destino.child(clave).setValue(datos));
             db.marcarReporteSincronizado(idLocal);
         }
         if (!reportes.isEmpty()) {
             Log.i(TAG, reportes.size() + " reportes subidos a Firebase");
+        }
+    }
+
+    /**
+     * Sube la foto de evidencia a Firebase Storage en reportes/{uid}/{clave}.jpg.
+     * Si se reintenta se sobrescribe el mismo archivo, no queda duplicado.
+     *
+     * @param rutaFoto ruta local de la foto que tomó la cámara
+     * @param uid id del usuario (carpeta en Storage)
+     * @param clave clave del reporte, se usa como nombre del archivo
+     * @return la URL https para descargar la foto
+     * @throws Exception si la foto no se puede leer o Storage no responde
+     */
+    private static String subirFoto(String rutaFoto, String uid, String clave) throws Exception {
+        byte[] jpg = comprimirFoto(rutaFoto);
+        StorageReference ref = FirebaseRefs.fotoReporte(uid, clave);
+        StorageMetadata metadata = new StorageMetadata.Builder()
+                .setContentType("image/jpeg")
+                .build();
+        esperar(ref.putBytes(jpg, metadata));
+        Uri url = esperar(ref.getDownloadUrl());
+        return url.toString();
+    }
+
+    /**
+     * Achica la foto antes de subirla. Una foto de cámara pesa varios MB y
+     * en una emergencia la señal es mala, así que se deja en máximo
+     * {@link #LADO_MAXIMO_FOTO} px y calidad 80.
+     * Como se vuelve a codificar, el JPG nuevo no lleva los datos EXIF
+     * (entre ellos el GPS de la foto), por eso antes se lee la orientación
+     * para que la foto no quede girada.
+     *
+     * @param ruta ruta de la foto original
+     * @return los bytes del JPG comprimido
+     * @throws IOException si no se puede leer la foto
+     */
+    private static byte[] comprimirFoto(String ruta) throws IOException {
+        BitmapFactory.Options opciones = new BitmapFactory.Options();
+        opciones.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(ruta, opciones);
+
+        int escala = 1;
+        while (Math.max(opciones.outWidth, opciones.outHeight) / (escala * 2) >= LADO_MAXIMO_FOTO) {
+            escala *= 2;
+        }
+        opciones.inJustDecodeBounds = false;
+        opciones.inSampleSize = escala;
+        Bitmap bitmap = BitmapFactory.decodeFile(ruta, opciones);
+        if (bitmap == null) {
+            throw new IOException("no se pudo leer la foto " + ruta);
+        }
+
+        int grados = gradosRotacion(ruta);
+        if (grados != 0) {
+            Matrix matriz = new Matrix();
+            matriz.postRotate(grados);
+            Bitmap girado = Bitmap.createBitmap(bitmap, 0, 0,
+                    bitmap.getWidth(), bitmap.getHeight(), matriz, true);
+            bitmap.recycle();
+            bitmap = girado;
+        }
+
+        ByteArrayOutputStream salida = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, salida);
+        bitmap.recycle();
+        return salida.toByteArray();
+    }
+
+    /**
+     * @param ruta ruta de la foto
+     * @return cuántos grados hay que girarla según su EXIF (0, 90, 180 o 270)
+     * @throws IOException si no se puede leer el archivo
+     */
+    private static int gradosRotacion(String ruta) throws IOException {
+        int orientacion = new ExifInterface(ruta).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        switch (orientacion) {
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                return 90;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                return 180;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                return 270;
+            default:
+                return 0;
         }
     }
 
