@@ -1,0 +1,45 @@
+{
+  "rules": {
+    "usuarios": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "perfil": {
+          "$campo": {
+            ".validate": "newData.isString() && newData.val().length <= 500 || newData.isNumber()"
+          }
+        },
+        "contactos": {
+          "$id": {
+            ".validate": "newData.hasChildren(['nombre', 'telefono'])",
+            "nombre": { ".validate": "newData.isString() && newData.val().length <= 100" },
+            "parentesco": { ".validate": "newData.isString() && newData.val().length <= 50" },
+            "telefono": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "checkins": {
+          "$id": {
+            ".validate": "newData.hasChildren(['tipo', 'lat', 'lon', 'fecha', 'uid']) && newData.child('uid').val() === auth.uid"
+          }
+        }
+      }
+    },
+    "reportes": {
+      ".read": "auth != null",
+      ".indexOn": ["fecha"],
+      "$id": {
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['tipo', 'lat', 'lon', 'fecha', 'uid'])",
+        "tipo": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "descripcion": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "lat": { ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90" },
+        "lon": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
+        "fecha": { ".validate": "newData.isNumber()" },
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "fotoUrl": { ".validate": "newData.isString() && newData.val().beginsWith('https://firebasestorage.googleapis.com/') && newData.val().length <= 600" },
+        "$otro": { ".validate": false }
+      }
+    }
+  }
+}
