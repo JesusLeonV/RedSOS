@@ -19,7 +19,7 @@ public class RedSOSDbHelper extends SQLiteOpenHelper {
     private static final String NOMBRE_DB = "redsos.db";
 
     // Si cambiamos las tablas hay que subir este número para que corra onUpgrade()
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
 
     private static RedSOSDbHelper instancia;
 
@@ -53,16 +53,59 @@ public class RedSOSDbHelper extends SQLiteOpenHelper {
 
     /**
      * Se ejecuta cuando VERSION es más grande que la que tenía el celular.
-     * Acá lo simple es borrar todo y volver a crear (los datos se pierden).
+     * Antes borraba todo, pero en una app de emergencia perder los contactos
+     * y la ficha médica por una actualización es grave, así que ahora
+     * se migra paso a paso conservando los datos.
+     * Solo las versiones muy antiguas (menos de 3), que tenían otras columnas,
+     * se recrean desde cero.
+     *
      * @param db la base de datos a actualizar
      * @param oldVersion la versión que tenía antes
      * @param newVersion la versión nueva
      */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 3) {
+            recrearTablas(db);
+            return;
+        }
+        if (oldVersion < 4) {
+            dejarUnSoloPerfil(db);
+        }
+    }
+
+    /**
+     * Borra y vuelve a crear las tablas. Solo se usa para versiones
+     * antiguas que ya no son compatibles.
+     * @param db la base de datos
+     */
+    private void recrearTablas(SQLiteDatabase db) {
         db.execSQL("DROP TABLE IF EXISTS " + ContratoRedSOS.TablaContactos.NOMBRE_TABLA);
         db.execSQL("DROP TABLE IF EXISTS " + ContratoRedSOS.TablaPerfil.NOMBRE_TABLA);
         db.execSQL("DROP TABLE IF EXISTS " + ContratoRedSOS.TablaReportes.NOMBRE_TABLA);
         onCreate(db);
+    }
+
+    /**
+     * Migración a la versión 4: por un error antiguo el perfil se guardaba
+     * en varias filas. Se deja solo la más nueva (la última que guardó
+     * el usuario) y se le pone el id fijo {@link ContratoRedSOS.TablaPerfil#ID_UNICO}.
+     * Se marca sin sincronizar para que el respaldo suba la versión correcta.
+     * @param db la base de datos
+     */
+    private void dejarUnSoloPerfil(SQLiteDatabase db) {
+        String tabla = ContratoRedSOS.TablaPerfil.NOMBRE_TABLA;
+        String id = ContratoRedSOS.TablaPerfil._ID;
+        db.beginTransaction();
+        try {
+            db.execSQL("DELETE FROM " + tabla + " WHERE " + id
+                    + " <> (SELECT MAX(" + id + ") FROM " + tabla + ")");
+            db.execSQL("UPDATE " + tabla + " SET " + id + " = "
+                    + ContratoRedSOS.TablaPerfil.ID_UNICO + ", "
+                    + ContratoRedSOS.TablaPerfil.COL_SINCRONIZADO + " = 0");
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 }
