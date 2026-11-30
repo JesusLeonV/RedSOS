@@ -178,6 +178,7 @@ public class dialog_sos_emergency extends AppCompatActivity {
         String descripcion = "Emergencia reportada" + MiUbicacion.notaPrecision(ubicacionReal);
         executor.execute(() -> {
             db.insertarReporte(tipo, descripcion, latSOS, lonSOS, null);
+            SincronizadorFirebase.subirPendientes(this);
             runOnUiThread(() -> {
                 Toast.makeText(this, "🚨 Alerta: " + tipo + " guardada",
                         Toast.LENGTH_LONG).show();

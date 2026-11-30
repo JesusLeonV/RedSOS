@@ -58,6 +58,7 @@ public class agregarcontacto extends AppCompatActivity {
 
             executor.execute(() -> {
                 db.insertarContacto(nombre, relacion, telefono, 0, 0);
+                SincronizadorFirebase.subirPendientes(this);
                 runOnUiThread(() -> {
                     Toast.makeText(this, "✅ " + nombre + " guardado", Toast.LENGTH_SHORT).show();
                     Intent resultado = new Intent();

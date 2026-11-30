@@ -100,6 +100,7 @@ public class informacion extends AppCompatActivity {
                 db.guardarPerfil(nombre, rut, celular, correo, tipoSangre,
                         alergias, enfermedades, medicamentos,
                         contactoEm, telefonoEm, observaciones);
+                SincronizadorFirebase.subirPendientes(this);
                 runOnUiThread(() -> {
                     Intent resultado = new Intent();
                     resultado.putExtra("nombre", nombre);

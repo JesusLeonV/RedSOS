@@ -302,6 +302,7 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
         executor.execute(() -> {
             db.insertarReporte(tipo, "Reportado por usuario" + MiUbicacion.notaPrecision(esReal),
                     lat, lon, rutaFoto);
+            SincronizadorFirebase.subirPendientes(this);
             runOnUiThread(() -> {
                 cargarReportesDesdeDB();
                 String detalle = (rutaFoto != null) ? " 📷" : "";

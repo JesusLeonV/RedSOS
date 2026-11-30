@@ -355,7 +355,7 @@ public class RedSOSDb {
 
     /**
      * Lee el perfil solo si todavía no se ha mandado al servidor
-     * (sincronizado = 0). Es lo que sube la clase RespaldoServidor.
+     * (sincronizado = 0). Es lo que sube la clase SincronizadorFirebase.
      *
      * @return el perfil en el mismo formato que {@link #obtenerPerfil()},
      *         o null si no hay perfil o ya está sincronizado.

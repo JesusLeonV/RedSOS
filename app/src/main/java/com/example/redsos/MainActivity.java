@@ -70,8 +70,8 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 
         db = new RedSOSDb(this);
 
-        // Respaldamos en el servidor lo que quedó pendiente de la última vez
-        RespaldoServidor.subirPendientes(this);
+        // Subimos a Firebase lo que quedó pendiente de la última vez (si hay sesión)
+        SincronizadorFirebase.subirPendientes(this);
 
         btnayuda = findViewById(R.id.btnayuda);
         btnbn = findViewById(R.id.btnbn);
@@ -122,6 +122,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                 String nota = MiUbicacion.notaPrecision(ubicacionEsReal);
                 executor.execute(() -> {
                     db.insertarReporte("Seguro", "Estoy bien" + nota, lat, lon, null);
+                    SincronizadorFirebase.subirPendientes(MainActivity.this);
                     runOnUiThread(() ->
                             Toast.makeText(MainActivity.this, "✅ Estado enviado: Estoy Bien",
                                     Toast.LENGTH_SHORT).show());
@@ -236,6 +237,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         String nota = MiUbicacion.notaPrecision(ubicacionEsReal);
         executor.execute(() -> {
             db.insertarReporte(estado, "Check-in automatico por sacudida" + nota, lat, lon, null);
+            SincronizadorFirebase.subirPendientes(this);
             runOnUiThread(() ->
                     Toast.makeText(this, "✅ Estado guardado: " + estado,
                             Toast.LENGTH_SHORT).show());

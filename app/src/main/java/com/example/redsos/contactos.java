@@ -91,6 +91,7 @@ public class contactos extends AppCompatActivity implements ContactoAdapter.OnCo
                 .setPositiveButton("Eliminar", (dialog, which) -> {
                     executor.execute(() -> {
                         db.eliminarContacto(id);
+                        SincronizadorFirebase.eliminarContacto(id);
                         runOnUiThread(() -> cargarContactos());
                     });
                 })
