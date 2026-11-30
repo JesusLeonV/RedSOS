@@ -3,6 +3,8 @@ agp = "9.3.2"
 junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
+robolectric = "4.18.1"
+testCore = "1.6.1"
 appcompat = "1.6.1"
 material = "1.10.0"
 activityKtx = "1.8.0"
@@ -16,6 +18,8 @@ firebaseBom = "32.6.0"
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+test-core = { group = "androidx.test", name = "core", version.ref = "testCore" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activityKtx" }

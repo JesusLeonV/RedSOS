@@ -4,6 +4,8 @@ import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import androidx.annotation.VisibleForTesting;
+
 /**
  * RedSOSDbHelper crea y mantiene la base de datos SQLite de la app.
  * Extiende de SQLiteOpenHelper, que es la clase de Android para esto.
@@ -25,14 +27,28 @@ public class RedSOSDbHelper extends SQLiteOpenHelper {
 
     /**
      * Devuelve siempre la misma instancia del helper.
+     * Es synchronized porque la pantalla y el hilo de sincronización con
+     * Firebase pueden pedirla al mismo tiempo y crear dos instancias.
      * @param context el contexto de la app
      * @return la instancia única de RedSOSDbHelper
      */
-    public static RedSOSDbHelper get(Context context) {
+    public static synchronized RedSOSDbHelper get(Context context) {
         if (instancia == null) {
             instancia = new RedSOSDbHelper(context.getApplicationContext());
         }
         return instancia;
+    }
+
+    /**
+     * Cierra la base y olvida la instancia. Solo se usa en las pruebas
+     * para que cada prueba parta con una base nueva.
+     */
+    @VisibleForTesting
+    static synchronized void reiniciarParaPruebas() {
+        if (instancia != null) {
+            instancia.close();
+            instancia = null;
+        }
     }
 
     private RedSOSDbHelper(Context context) {
