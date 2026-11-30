@@ -428,7 +428,8 @@ public class RedSOSDb {
      *
      * @return lista de reportes pendientes. Cada uno es:
      *         [0] id, [1] tipo, [2] descripción, [3] latitud, [4] longitud,
-     *         [5] ruta de foto, [6] fecha (milisegundos)
+     *         [5] ruta de foto, [6] fecha (milisegundos),
+     *         [7] clave de Firebase (null si todavía no tiene)
      */
     public List<String[]> obtenerReportesSinSincronizar() {
         List<String[]> lista = new ArrayList<>();
@@ -448,11 +449,32 @@ public class RedSOSDb {
                     String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LATITUD))),
                     String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LONGITUD))),
                     cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_RUTA_FOTO)),
-                    String.valueOf(cursor.getLong(cursor.getColumnIndexOrThrow(TablaReportes.COL_FECHA)))
+                    String.valueOf(cursor.getLong(cursor.getColumnIndexOrThrow(TablaReportes.COL_FECHA))),
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_FIREBASE_KEY))
             };
             lista.add(fila);
         }
         cursor.close();
         return lista;
+    }
+
+    /**
+     * Guarda la clave que generó Firebase con push().getKey() para un reporte.
+     * Se guarda antes de subirlo: si la subida falla, el próximo intento
+     * reutiliza la misma clave y no se crea un reporte duplicado.
+     *
+     * @param id    el id local del reporte
+     * @param clave la clave de Firebase
+     */
+    public void guardarClaveFirebase(int id, String clave) {
+        SQLiteDatabase db = helper.getWritableDatabase();
+        ContentValues valores = new ContentValues();
+        valores.put(TablaReportes.COL_FIREBASE_KEY, clave);
+        db.update(
+                TablaReportes.NOMBRE_TABLA,
+                valores,
+                TablaReportes._ID + " = ?",
+                new String[]{String.valueOf(id)}
+        );
     }
 }

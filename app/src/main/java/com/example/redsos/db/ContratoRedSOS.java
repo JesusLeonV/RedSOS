@@ -96,6 +96,14 @@ public final class ContratoRedSOS {
         public static final String COL_FECHA = "fecha";
         public static final String COL_RUTA_FOTO = "ruta_foto";
         public static final String COL_SINCRONIZADO = "sincronizado";
+        // Clave que le dio push().getKey() en Firebase. Se guarda antes de subir
+        // para que si la subida falla y se reintenta, se use la misma clave
+        // y el reporte no quede duplicado en la nube
+        public static final String COL_FIREBASE_KEY = "firebase_key";
+
+        // Columna agregada en la versión 5 de la base (ver RedSOSDbHelper.onUpgrade)
+        public static final String AGREGAR_COL_FIREBASE_KEY =
+                "ALTER TABLE " + NOMBRE_TABLA + " ADD COLUMN " + COL_FIREBASE_KEY + " TEXT";
 
         public static final String CREAR_TABLA =
                 "CREATE TABLE " + NOMBRE_TABLA + " (" +
@@ -106,6 +114,7 @@ public final class ContratoRedSOS {
                         COL_LONGITUD + " REAL NOT NULL, " +
                         COL_FECHA + " INTEGER, " +
                         COL_RUTA_FOTO + " TEXT, " +
-                        COL_SINCRONIZADO + " INTEGER DEFAULT 0)";
+                        COL_SINCRONIZADO + " INTEGER DEFAULT 0, " +
+                        COL_FIREBASE_KEY + " TEXT)";
     }
 }
