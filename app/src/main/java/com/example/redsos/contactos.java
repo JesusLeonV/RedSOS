@@ -82,11 +82,30 @@ public class contactos extends AppCompatActivity implements ContactoAdapter.OnCo
 
     @Override
     public void onLlamar(String telefono) {
-        String limpio = telefono.replace(" ", "").replace("-", "");
-        if (!limpio.startsWith("+") && limpio.length() >= 8) {
-            limpio = "+56" + limpio;
+        startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + formatearTelefono(telefono))));
+    }
+
+    /**
+     * Deja el número listo para marcar. Los números chilenos sin código de país
+     * se completan con +56; los de emergencia (131, 132, 133) quedan igual.
+     * Antes un número escrito como "56912345678" terminaba como "+5656912345678".
+     *
+     * @param telefono el número como lo escribió el usuario
+     * @return el número sin espacios, guiones ni paréntesis, con +56 si corresponde
+     */
+    static String formatearTelefono(String telefono) {
+        if (telefono == null) return "";
+        String limpio = telefono.replaceAll("[\\s\\-().]", "");
+        if (limpio.startsWith("+") || limpio.length() < 8) {
+            return limpio;
         }
-        startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + limpio)));
+        if (limpio.startsWith("56") && limpio.length() == 11) {
+            return "+" + limpio;
+        }
+        if (limpio.startsWith("0")) {
+            limpio = limpio.substring(1);
+        }
+        return "+56" + limpio;
     }
 
     @Override
