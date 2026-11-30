@@ -294,7 +294,8 @@ public class RedSOSDb {
      * Lee todos los reportes, del más reciente al más viejo.
      *
      * @return lista de reportes. Cada uno es un String[] con:
-     *         [0] id, [1] tipo, [2] descripción, [3] latitud, [4] longitud, [5] ruta de foto
+     *         [0] id, [1] tipo, [2] descripción, [3] latitud, [4] longitud, [5] ruta de foto,
+     *         [6] clave de Firebase (null si todavía no se sube)
      */
     public List<String[]> obtenerTodosReportes() {
         List<String[]> lista = new ArrayList<>();
@@ -311,7 +312,8 @@ public class RedSOSDb {
                     cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_DESCRIPCION)),
                     String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LATITUD))),
                     String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LONGITUD))),
-                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_RUTA_FOTO))
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_RUTA_FOTO)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_FIREBASE_KEY))
             };
             lista.add(fila);
         }
