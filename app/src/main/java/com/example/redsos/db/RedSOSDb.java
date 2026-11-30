@@ -197,6 +197,9 @@ public class RedSOSDb {
                               String telefonoEmergencia, String observaciones) {
         SQLiteDatabase db = helper.getWritableDatabase();
         ContentValues valores = new ContentValues();
+        // Sin el id fijo cada guardado creaba una fila nueva y al leer
+        // salía el perfil viejo, por eso se manda siempre el mismo id
+        valores.put(TablaPerfil._ID, TablaPerfil.ID_UNICO);
         valores.put(TablaPerfil.COL_NOMBRE, nombre);
         valores.put(TablaPerfil.COL_RUT, rut);
         valores.put(TablaPerfil.COL_CELULAR, celular);
@@ -225,7 +228,10 @@ public class RedSOSDb {
         SQLiteDatabase db = helper.getReadableDatabase();
         Cursor cursor = db.query(
                 TablaPerfil.NOMBRE_TABLA,
-                null, null, null, null, null, null
+                null,
+                TablaPerfil._ID + " = ?",
+                new String[]{String.valueOf(TablaPerfil.ID_UNICO)},
+                null, null, null
         );
         String[] resultado = null;
         if (cursor.moveToFirst()) {

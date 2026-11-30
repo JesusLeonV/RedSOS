@@ -60,6 +60,10 @@ public final class ContratoRedSOS {
         public static final String COL_OBSERVACIONES = "observaciones";
         public static final String COL_SINCRONIZADO = "sincronizado";
 
+        // El perfil siempre se guarda con este id para que haya una sola fila
+        // y CONFLICT_REPLACE la reemplace en vez de crear otra
+        public static final int ID_UNICO = 1;
+
         public static final String CREAR_TABLA =
                 "CREATE TABLE " + NOMBRE_TABLA + " (" +
                         _ID + " INTEGER PRIMARY KEY, " +
