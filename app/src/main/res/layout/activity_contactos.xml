@@ -6,7 +6,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/fondo"
     android:fillViewport="true">
 
 <androidx.constraintlayout.widget.ConstraintLayout
@@ -18,19 +18,14 @@
 
     <!-- Botón volver -->
     <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnVolver"
-        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-        android:layout_width="wrap_content"
-        android:layout_height="44dp"
-        android:text="← Volver"
-        android:textColor="@color/neutral_dark"
-        android:textSize="14sp"
-        app:cornerRadius="22dp"
-        app:strokeColor="@color/neutral_border"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        android:layout_marginTop="40dp"
-        android:layout_marginStart="8dp"/>
+            android:id="@+id/btnVolver"
+            style="@style/Widget.RedSOS.BotonVolver"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            android:layout_marginTop="4dp"
+            android:layout_marginStart="8dp"/>
 
     <!-- Cabecera -->
     <TextView
@@ -44,7 +39,7 @@
         app:layout_constraintTop_toBottomOf="@id/btnVolver"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        android:layout_marginTop="8dp"/>
+        android:layout_marginTop="4dp"/>
 
     <TextView
         android:id="@+id/subtituloContactos"
@@ -52,7 +47,7 @@
         android:layout_height="wrap_content"
         android:text="Ellos recibirán tu ubicación y tu estado cuando actives una alerta SOS."
         android:textColor="@color/text_secondary"
-        android:textSize="13sp"
+        android:textSize="15sp"
         android:gravity="center"
         app:layout_constraintTop_toBottomOf="@id/tituloContactos"
         app:layout_constraintStart_toStartOf="parent"
@@ -118,8 +113,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/superficie"
             app:strokeColor="@color/neutral_border"
             app:strokeWidth="1dp"
             android:layout_marginBottom="12dp">
@@ -157,7 +152,7 @@
                         android:layout_height="wrap_content"
                         android:text="133"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp"/>
+                        android:textSize="15sp"/>
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -167,7 +162,7 @@
                     android:minHeight="44dp"
                     android:text="📞 Llamar"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     app:cornerRadius="12dp"
                     app:backgroundTint="@color/status_red"/>
             </LinearLayout>
@@ -178,8 +173,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/superficie"
             app:strokeColor="@color/neutral_border"
             app:strokeWidth="1dp"
             android:layout_marginBottom="12dp">
@@ -217,7 +212,7 @@
                         android:layout_height="wrap_content"
                         android:text="131"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp"/>
+                        android:textSize="15sp"/>
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -227,7 +222,7 @@
                     android:minHeight="44dp"
                     android:text="📞 Llamar"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     app:cornerRadius="12dp"
                     app:backgroundTint="@color/status_red"/>
             </LinearLayout>
@@ -238,8 +233,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/superficie"
             app:strokeColor="@color/neutral_border"
             app:strokeWidth="1dp">
 
@@ -276,7 +271,7 @@
                         android:layout_height="wrap_content"
                         android:text="132"
                         android:textColor="@color/text_secondary"
-                        android:textSize="13sp"/>
+                        android:textSize="15sp"/>
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -286,7 +281,7 @@
                     android:minHeight="44dp"
                     android:text="📞 Llamar"
                     android:textColor="@color/white"
-                    android:textSize="14sp"
+                    android:textSize="15sp"
                     app:cornerRadius="12dp"
                     app:backgroundTint="@color/status_red"/>
             </LinearLayout>

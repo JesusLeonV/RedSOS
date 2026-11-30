@@ -6,8 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     app:cardCornerRadius="16dp"
-    app:cardElevation="4dp"
-    app:cardBackgroundColor="@color/white"
+    app:cardElevation="0dp"
+    app:cardBackgroundColor="@color/superficie"
     app:strokeColor="@color/neutral_border"
     app:strokeWidth="1dp">
 
@@ -46,7 +46,7 @@
                 android:layout_height="wrap_content"
                 android:text="Parentesco · teléfono"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"/>
+                android:textSize="15sp"/>
         </LinearLayout>
 
         <ImageButton
@@ -65,7 +65,7 @@
             android:minHeight="44dp"
             android:text="📞 Llamar"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="15sp"
             app:cornerRadius="12dp"
             app:backgroundTint="@color/status_green"/>
     </LinearLayout>

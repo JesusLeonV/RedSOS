@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F2FFFFFF"
+    android:background="@color/fondo"
     android:padding="24dp"
     android:gravity="center_horizontal"
     tools:context=".dialog_sos_emergency">
@@ -17,7 +17,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="⚠️ ACTIVANDO ALERTA SOS"
-        android:textColor="@color/status_red"
+        android:textColor="@color/rojo_texto"
         android:textSize="20sp"
         android:textStyle="bold" />
 
@@ -26,7 +26,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="10"
-        android:textColor="@color/status_red"
+        android:textColor="@color/rojo_texto"
         android:textSize="72sp"
         android:textStyle="bold"
         android:layout_marginTop="16dp" />
@@ -38,7 +38,7 @@
         android:gravity="center"
         android:text="Se enviará un SOS general en 10 s si no eliges un tipo"
         android:textColor="@color/text_secondary"
-        android:textSize="14sp" />
+        android:textSize="15sp" />
 
     <!-- DATOS DESPACHADOS -->
     <com.google.android.material.card.MaterialCardView
@@ -46,8 +46,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         app:cardCornerRadius="12dp"
-        app:cardElevation="4dp"
-        app:cardBackgroundColor="@color/white"
+        app:cardElevation="0dp"
+        app:cardBackgroundColor="@color/superficie"
         app:strokeColor="@color/neutral_border"
         app:strokeWidth="1dp">
 
@@ -62,7 +62,7 @@
                 android:layout_height="wrap_content"
                 android:text="DATOS QUE SE ENVIARÁN"
                 android:textColor="@color/text_primary"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -71,7 +71,7 @@
                 android:layout_height="wrap_content"
                 android:text="Cargando datos..."
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:layout_marginTop="8dp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -82,7 +82,7 @@
         android:layout_height="wrap_content"
         android:text="TIPO DE EMERGENCIA"
         android:textColor="@color/text_primary"
-        android:textSize="13sp"
+        android:textSize="15sp"
         android:textStyle="bold"
         android:layout_marginTop="20dp" />
 

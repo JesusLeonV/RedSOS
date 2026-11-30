@@ -6,7 +6,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/fondo"
     android:fillViewport="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -19,17 +19,12 @@
         <!-- Botón volver -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnVolver"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.RedSOS.BotonVolver"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:text="← Volver"
-            android:textColor="@color/neutral_dark"
-            android:textSize="14sp"
-            app:cornerRadius="22dp"
-            app:strokeColor="@color/neutral_border"
+            android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="4dp"
             android:layout_marginStart="8dp"/>
 
         <!-- Icono y título -->
@@ -42,7 +37,7 @@
             app:layout_constraintTop_toBottomOf="@id/btnVolver"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:layout_marginTop="8dp"/>
+            android:layout_marginTop="4dp"/>
 
         <TextView
             android:id="@+id/tituloAgregar"
@@ -63,7 +58,7 @@
             android:layout_height="wrap_content"
             android:text="Alguien de tu familia o cercano a quien avisarás en una emergencia."
             android:textColor="@color/text_secondary"
-            android:textSize="13sp"
+            android:textSize="15sp"
             android:gravity="center"
             app:layout_constraintTop_toBottomOf="@id/tituloAgregar"
             app:layout_constraintStart_toStartOf="parent"
@@ -77,7 +72,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="Nombre *"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.RedSOS.Campo"
             app:boxCornerRadiusTopStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
@@ -102,7 +97,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:hint="Parentesco (ej: mamá, hermano, amigo)"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.RedSOS.Campo"
             app:boxCornerRadiusTopStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"
@@ -128,7 +123,7 @@
             android:layout_height="wrap_content"
             android:hint="Teléfono *"
             app:prefixText="+56 "
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            style="@style/Widget.RedSOS.Campo"
             app:boxCornerRadiusTopStart="12dp"
             app:boxCornerRadiusTopEnd="12dp"
             app:boxCornerRadiusBottomStart="12dp"

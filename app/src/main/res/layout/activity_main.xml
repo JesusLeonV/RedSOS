@@ -6,7 +6,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@color/fondo"
     tools:context=".MainActivity">
 
     <ScrollView
@@ -29,7 +29,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="RED SOS"
-                android:textColor="@color/status_red"
+                android:textColor="@color/rojo_texto"
                 android:textSize="22sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.1"
@@ -41,12 +41,12 @@
             <!-- Cerrar sesión de Firebase (arriba a la derecha) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCerrarSesion"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:text="Salir"
                 android:textColor="@color/text_secondary"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:layout_constraintTop_toTopOf="@id/tituloApp"
                 app:layout_constraintBottom_toBottomOf="@id/tituloApp"
                 app:layout_constraintEnd_toEndOf="parent"/>
@@ -59,7 +59,7 @@
                 android:text="UBICACIÓN ACTUAL"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:layout_constraintTop_toBottomOf="@id/tituloApp"
                 app:layout_constraintStart_toStartOf="parent"
                 android:layout_marginTop="20dp"/>
@@ -84,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:text="-18.4783, -70.3126"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 app:layout_constraintTop_toBottomOf="@id/mapViewHome"
                 app:layout_constraintStart_toStartOf="parent"
                 android:layout_marginTop="8dp"/>
@@ -143,7 +143,7 @@
                 android:text="NAVEGACIÓN"
                 android:textColor="@color/text_secondary"
                 android:textStyle="bold"
-                android:textSize="13sp"
+                android:textSize="15sp"
                 android:letterSpacing="0.15"
                 app:layout_constraintTop_toBottomOf="@id/btnbn"
                 app:layout_constraintStart_toStartOf="parent"
@@ -152,12 +152,12 @@
             <!-- Fila 1: Información + Mapa -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/navInformacion"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:text="👤 Mi perfil"
                 android:textColor="@color/neutral_dark"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:cornerRadius="14dp"
                 app:strokeColor="@color/neutral_border"
                 app:layout_constraintTop_toBottomOf="@id/tituloNav"
@@ -168,12 +168,12 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/navMapa"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:text="🗺️ Mapa"
                 android:textColor="@color/neutral_dark"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:cornerRadius="14dp"
                 app:strokeColor="@color/neutral_border"
                 app:layout_constraintTop_toBottomOf="@id/tituloNav"
@@ -185,12 +185,12 @@
             <!-- Fila 2: Contactos + Auxilios -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/navContactos"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:text="👥 Contactos"
                 android:textColor="@color/neutral_dark"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:cornerRadius="14dp"
                 app:strokeColor="@color/neutral_border"
                 app:layout_constraintTop_toBottomOf="@id/navInformacion"
@@ -201,12 +201,12 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/navAuxilios"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="56dp"
                 android:text="🩹 Auxilios"
                 android:textColor="@color/neutral_dark"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 app:cornerRadius="14dp"
                 app:strokeColor="@color/neutral_border"
                 app:layout_constraintTop_toBottomOf="@id/navMapa"
