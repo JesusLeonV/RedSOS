@@ -21,6 +21,7 @@ RedSOS es una aplicación Android de emergencia. Permite reportar incidentes con
 
 ## Funcionalidades
 
+- **Red mallada sin internet (Nearby Connections)**: los SOS y reportes saltan de celular en celular por Bluetooth / Wi-Fi directo hasta 5 saltos; el primero que tenga internet los sube a Firebase
 - **Mapa colaborativo** con marcadores de albergues, zonas de peligro, puntos de agua y ayuda
 - **Reporte de incidentes con foto de evidencia** (cámara del sistema + FileProvider) que se guarda en SQLite y aparece en el mapa
 - **Check-in de seguridad automático**: si el acelerómetro detecta una sacudida fuerte, se abre un diálogo para confirmar si estás bien
@@ -40,6 +41,7 @@ RedSOS es una aplicación Android de emergencia. Permite reportar incidentes con
 - **Multihilo:** `ExecutorService` (hilos secundarios para BD y cámara, sin ANR)
 - **Cámara:** `ACTION_IMAGE_CAPTURE` con URI segura de `FileProvider`
 - **Seguridad:** consultas parametrizadas (`selectionArgs`), `exported="false"`, `FLAG_SECURE` en pantallas sensibles
+- **Red mallada:** Google Nearby Connections (`P2P_CLUSTER`) + Foreground Service (`connectedDevice`)
 - **Nube:** Firebase Auth (correo/contraseña), Realtime Database (`push()`, `ValueEventListener`, persistencia offline) y Firebase Storage
 
 ## Documentación técnica
@@ -85,6 +87,12 @@ com.example.redsos/
 ├── auxilios.java              ← Información de auxilios
 ├── dialog_sos_emergency.java  ← Alerta SOS
 ├── MiUbicacion.java           ← GPS con FusedLocationProviderClient
+├── malla/
+│   ├── MensajeMalla.java      ← Mensaje que viaja entre celulares (JSON validado)
+│   ├── NodoMalla.java         ← Lógica: reenviar, no repetir, saltos (sin Android, se prueba en el PC)
+│   ├── AlmacenSQLite.java     ← Guarda lo recibido en SQLite
+│   ├── RedMalla.java          ← Conexión con Nearby Connections (Bluetooth / Wi-Fi directo)
+│   └── ServicioMalla.java     ← Foreground Service que la mantiene encendida
 ├── adapters/
 │   └── ContactoAdapter.java   ← Adapter del RecyclerView de contactos
 └── db/
@@ -125,12 +133,16 @@ gradlew testDebugUnitTest
 | `RedSOSDbTest` | CRUD completo de contactos, perfil sin duplicados, reportes con clave de Firebase, banderas de sincronización e inyección SQL |
 | `MigracionTest` | Actualizar desde la base v3 a la v5 sin perder datos |
 | `LoginActivityTest` | Validación de correo/contraseña y mensajes de error de Firebase |
+| `NodoMallaTest` | Simula hasta 8 celulares sin internet: el SOS llega a uno fuera de alcance pasando por otros, no da vueltas en ciclos, se corta a los 5 saltos, le llega a un celular que se conecta después y se descartan datos maliciosos |
+| `AlmacenSQLiteTest` | Lo recibido por la malla se guarda y queda pendiente para subirlo a Firebase; los "estoy bien" privados no salen por la malla |
 | `UtilidadesTest` | Formato de teléfonos chilenos, ubicación aproximada, check-ins privados |
 
 ## Permisos usados
 
 - `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` — geolocalización del usuario
 - `INTERNET` / `ACCESS_NETWORK_STATE` — tiles del mapa de Google y sincronización con Firebase
+- `BLUETOOTH_SCAN` / `BLUETOOTH_ADVERTISE` / `BLUETOOTH_CONNECT` / `NEARBY_WIFI_DEVICES` / `ACCESS_WIFI_STATE` / `CHANGE_WIFI_STATE` (y `BLUETOOTH` / `BLUETOOTH_ADMIN` hasta Android 11) — red mallada con Nearby Connections
+- `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_CONNECTED_DEVICE` / `POST_NOTIFICATIONS` — mantener la malla encendida en segundo plano con su notificación
 
 > Aplicamos el principio de mínimo privilegio: solo se declaran los permisos que el código usa hoy.
 
@@ -141,11 +153,28 @@ gradlew testDebugUnitTest
 - `FileProvider` con URIs `content://` seguras para la cámara
 - `FLAG_SECURE` en la pantalla de datos médicos y en la alerta SOS (bloquea capturas)
 - Auditoría de permisos: se removieron los que no se usaban
-- Solo `LoginActivity` es `exported="true"` (la abre el launcher)
+- Solo `LoginActivity` es `exported="true"` (la abre el launcher); el servicio de la malla es `exported="false"`
+- La red mallada valida todo lo que recibe y no comparte datos personales (ver sección Red mallada)
 - La base de datos y las fotos se excluyen del respaldo automático de Android (`data_extraction_rules.xml` / `backup_rules.xml`) porque tienen datos médicos
 - Migraciones de SQLite por versión (`onUpgrade`) sin borrar los datos del usuario
 - Reglas de seguridad de Firebase (ver sección Firebase): ningún nodo queda abierto
 - Sin llaves secretas en el APK: la nube se protege con la sesión de Firebase Auth y las reglas
+
+## Red mallada sin internet
+
+Cuando caen las antenas, RedSOS conecta los celulares cercanos entre sí con **Google Nearby Connections** (Bluetooth y Wi-Fi directo, estrategia `P2P_CLUSTER`: todos con todos, ~100 m entre cada uno).
+
+```
+ [A] sin señal ──Bluetooth──▶ [B] sin señal ──Wi-Fi directo──▶ [C] con 4G ──▶ Firebase
+  SOS                         lo guarda y reenvía             lo guarda y lo sube
+```
+
+- Cada reporte tiene una **clave única** creada en el celular al guardarlo (igual que `push()` de Firebase): con ella cada celular sabe si ya lo tiene y no lo repite, y en la nube no queda duplicado aunque lo suban varios.
+- **Saltos:** sale con 5 y cada celular le resta 1 al reenviarlo; en 0 deja de reenviarse.
+- **Guardar y reenviar:** cuando se conecta un celular nuevo se le pasan los reportes de las últimas 24 h, así le llegan aunque no estuviera cerca al principio.
+- **Puente a internet:** lo que llega por la malla queda en SQLite como pendiente; si ese celular tiene internet lo sube a Firebase (con `malla: true`).
+- Un **Foreground Service** mantiene la red encendida con la app en segundo plano (notificación con botón *Detener*). El chip "📡 Red SOS" del inicio muestra cuántos celulares hay conectados.
+- **Seguridad:** solo viajan reportes públicos (tipo, descripción corta y ubicación): nunca la ficha médica, contactos, fotos ni los "estoy bien". Se anuncia con un alias al azar (`RedSOS-XXXX`), no con el nombre de la persona. Todo lo que llega se valida (tamaño ≤ 2 KB, clave, tipo, lat/lon, saltos) con las mismas reglas que Firebase y lo inválido se descarta.
 
 ## Backend en la nube con Google Firebase
 
@@ -170,7 +199,7 @@ usuarios/{uid}/
 ```
 
 - `SincronizadorFirebase` sube en un hilo secundario las filas con `sincronizado = 0` usando `Tasks.await()`.
-- Cada reporte recibe una clave con **`push().getKey()`** que se guarda en SQLite (columna `firebase_key`, migración v5) **antes** de subirlo: si se corta internet y se reintenta, se usa la misma clave y no queda duplicado.
+- Cada reporte recibe una clave única con el mismo formato que **`push().getKey()`** (20 caracteres: hora + azar), creada sin internet al guardarlo en SQLite (columna `firebase_key`) y usada también por la red mallada. Como existe **antes** de subirlo, si se corta internet y se reintenta, se usa la misma clave y no queda duplicado.
 - Persistencia offline de Firebase activada (`setPersistenceEnabled(true)`): lo que se escribe sin señal queda en cola.
 - **Tiempo real:** el mapa escucha `reportes/` con un **`ValueEventListener`** (últimos 300 por fecha). Se registra en `onStart()` y se quita en `onStop()`. Cuando otra persona reporta algo, el marcador aparece solo.
 
