@@ -23,6 +23,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.redsos.db.RedSOSDb;
+import com.example.redsos.malla.RedMalla;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
@@ -505,8 +506,9 @@ public class mapa extends AppCompatActivity implements OnMapReadyCallback {
         if (tipo == null) return;
 
         executor.execute(() -> {
-            db.insertarReporte(tipo, "Reportado por usuario" + MiUbicacion.notaPrecision(esReal),
+            long id = db.insertarReporte(tipo, "Reportado por usuario" + MiUbicacion.notaPrecision(esReal),
                     lat, lon, rutaFoto);
+            RedMalla.compartirReporte(this, id); // la foto no viaja por la malla, solo el aviso
             SincronizadorFirebase.subirPendientes(this);
             runOnUiThread(() -> {
                 cargarReportesDesdeDB();

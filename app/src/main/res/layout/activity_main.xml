@@ -103,6 +103,18 @@
                     app:chipBackgroundColor="@color/superficie_alta"
                     app:chipStrokeWidth="0dp"
                     android:textColor="@color/text_primary" />
+
+                <!-- Estado de la red mallada (celulares cercanos sin internet) -->
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipMalla"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="📡 Red SOS apagada"
+                    android:textSize="14sp"
+                    app:chipBackgroundColor="@color/superficie_alta"
+                    app:chipStrokeWidth="0dp"
+                    android:textColor="@color/text_primary" />
             </com.google.android.material.chip.ChipGroup>
 
             <!-- ===== UBICACIÓN ===== -->

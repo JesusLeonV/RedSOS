@@ -37,6 +37,7 @@
         "lon": { ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180" },
         "fecha": { ".validate": "newData.isNumber()" },
         "uid": { ".validate": "newData.val() === auth.uid" },
+        "malla": { ".validate": "newData.isBoolean()" },
         "fotoUrl": { ".validate": "newData.isString() && newData.val().beginsWith('https://firebasestorage.googleapis.com/') && newData.val().length <= 600" },
         "$otro": { ".validate": false }
       }

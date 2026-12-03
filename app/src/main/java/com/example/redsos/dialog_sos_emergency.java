@@ -14,6 +14,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.redsos.db.RedSOSDb;
+import com.example.redsos.malla.RedMalla;
 
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -177,10 +178,14 @@ public class dialog_sos_emergency extends AppCompatActivity {
 
         String descripcion = "Emergencia reportada" + MiUbicacion.notaPrecision(ubicacionReal);
         executor.execute(() -> {
-            db.insertarReporte(tipo, descripcion, latSOS, lonSOS, null);
+            long id = db.insertarReporte(tipo, descripcion, latSOS, lonSOS, null);
+            // Sin internet el SOS sale igual a los celulares cercanos por la malla
+            RedMalla.compartirReporte(this, id);
             SincronizadorFirebase.subirPendientes(this);
+            int vecinos = RedMalla.get(this).cantidadVecinos();
             runOnUiThread(() -> {
-                Toast.makeText(this, "🚨 Alerta: " + tipo + " guardada",
+                Toast.makeText(this, "🚨 Alerta: " + tipo + " guardada"
+                                + (vecinos > 0 ? " y enviada a " + vecinos + " celular(es) cercano(s)" : ""),
                         Toast.LENGTH_LONG).show();
                 finish();
             });

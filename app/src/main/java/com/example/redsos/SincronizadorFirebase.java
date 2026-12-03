@@ -196,6 +196,11 @@ public final class SincronizadorFirebase {
             datos.put("lon", Double.parseDouble(r[4]));
             datos.put("fecha", Long.parseLong(r[6]));
             datos.put("uid", uid);
+            boolean deMalla = "1".equals(r[8]);
+            if (deMalla) {
+                // Llegó de otro celular sin internet: este celular hace de puente
+                datos.put("malla", true);
+            }
 
             // Si el reporte tiene foto, primero se sube a Storage y en la base
             // queda guardada la URL https de descarga
@@ -204,7 +209,14 @@ public final class SincronizadorFirebase {
                 datos.put("fotoUrl", subirFoto(rutaFoto, uid, clave));
             }
 
-            esperar(destino.child(clave).setValue(datos));
+            try {
+                esperar(destino.child(clave).setValue(datos));
+            } catch (Exception e) {
+                // Con la malla varios celulares pueden tener el mismo reporte: si otro
+                // ya lo subió, las reglas no dejan sobrescribirlo. Eso no es un error,
+                // el reporte ya está en la nube, así que se marca como subido
+                if (!yaEstaEnLaNube(destino.child(clave))) throw e;
+            }
             db.marcarReporteSincronizado(idLocal);
         }
         if (!reportes.isEmpty()) {
@@ -294,6 +306,18 @@ public final class SincronizadorFirebase {
                 return 270;
             default:
                 return 0;
+        }
+    }
+
+    /**
+     * @param ref el nodo del reporte
+     * @return true si alguien ya subió ese reporte (por ejemplo otro celular de la malla)
+     */
+    private static boolean yaEstaEnLaNube(DatabaseReference ref) {
+        try {
+            return esperar(ref.get()).exists();
+        } catch (Exception e) {
+            return false;
         }
     }
 

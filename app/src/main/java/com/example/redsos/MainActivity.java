@@ -17,12 +17,17 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.redsos.db.RedSOSDb;
+import com.example.redsos.malla.MensajeMalla;
+import com.example.redsos.malla.NodoMalla;
+import com.example.redsos.malla.RedMalla;
+import com.example.redsos.malla.ServicioMalla;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
@@ -46,7 +51,8 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     private Button btnbn, btnayuda;
     // Las opciones de navegación ahora son tarjetas (MaterialCardView), por eso son View
     private View navInformacion, navMapa, navContactos, navAuxilios;
-    private Chip chipGps, chipCuenta;
+    private Chip chipGps, chipCuenta, chipMalla;
+    private static final int PEDIR_PERMISOS_MALLA = 101;
     private GoogleMap mapaHome;
     private TextView txtCoordenadas;
     private LatLng ubicacionActual = MiUbicacion.IQUIQUE;
@@ -87,7 +93,10 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         txtCoordenadas = findViewById(R.id.coordenadas);
         chipGps = findViewById(R.id.chipGps);
         chipCuenta = findViewById(R.id.chipCuenta);
+        chipMalla = findViewById(R.id.chipMalla);
         mostrarEstadoCuenta();
+        // Tocar el chip enciende la red si falta dar permisos
+        chipMalla.setOnClickListener(v -> encenderMalla(true));
 
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.mapViewHome);
@@ -101,6 +110,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
 
         if (MiUbicacion.tienePermiso(this)) {
             pedirUbicacion();
+            encenderMalla(true);
         } else {
             MiUbicacion.pedirPermiso(this);
             txtCoordenadas.setText("-20.21480, -70.15240");
@@ -168,6 +178,63 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                     .setNegativeButton("Cancelar", null)
                     .show();
         });
+    }
+
+    /**
+     * Enciende la red mallada (Foreground Service). Si faltan permisos
+     * de Bluetooth / dispositivos cercanos los pide primero.
+     * @param pedirSiFaltan true para mostrar el diálogo de permisos
+     */
+    private void encenderMalla(boolean pedirSiFaltan) {
+        if (RedMalla.tienePermisos(this)) {
+            ServicioMalla.iniciar(this);
+            RedMalla.get(this).iniciar(); // no hace nada si el servicio ya la encendió
+            mostrarEstadoMalla(RedMalla.get(this).cantidadVecinos());
+        } else if (pedirSiFaltan) {
+            ActivityCompat.requestPermissions(this, RedMalla.permisosNecesarios(), PEDIR_PERMISOS_MALLA);
+        } else {
+            chipMalla.setText("📡 Red SOS apagada (toca para activar)");
+        }
+    }
+
+    /**
+     * @param vecinos cuántos celulares con RedSOS hay conectados
+     */
+    private void mostrarEstadoMalla(int vecinos) {
+        if (!RedMalla.get(this).estaActiva()) {
+            chipMalla.setText("📡 Red SOS apagada (toca para activar)");
+        } else if (vecinos == 0) {
+            chipMalla.setText("📡 Red SOS: buscando cercanos…");
+        } else {
+            chipMalla.setText("📡 Red SOS: " + vecinos + " cerca");
+        }
+    }
+
+    /** Escucha la malla mientras la pantalla está visible. */
+    private final NodoMalla.Oyente oyenteMalla = new NodoMalla.Oyente() {
+        @Override
+        public void alRecibir(MensajeMalla mensaje) {
+            Toast.makeText(MainActivity.this, "📡 Llegó por la red sin internet: " + mensaje.tipo,
+                    Toast.LENGTH_LONG).show();
+        }
+
+        @Override
+        public void alCambiarVecinos(int cantidad) {
+            mostrarEstadoMalla(cantidad);
+        }
+    };
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        RedMalla.get(this).agregarOyente(oyenteMalla);
+        mostrarEstadoMalla(RedMalla.get(this).cantidadVecinos());
+    }
+
+    @Override
+    protected void onStop() {
+        RedMalla.get(this).quitarOyente(oyenteMalla);
+        super.onStop();
     }
 
     /**
@@ -275,7 +342,8 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         double lon = ubicacionActual.longitude;
         String nota = MiUbicacion.notaPrecision(ubicacionEsReal);
         executor.execute(() -> {
-            db.insertarReporte(estado, "Check-in automatico por sacudida" + nota, lat, lon, null);
+            long id = db.insertarReporte(estado, "Check-in automatico por sacudida" + nota, lat, lon, null);
+            RedMalla.compartirReporte(this, id); // "Necesito ayuda" sale por la malla, "Estoy bien" no
             SincronizadorFirebase.subirPendientes(this);
             runOnUiThread(() ->
                     Toast.makeText(this, "✅ Estado guardado: " + estado,
@@ -315,12 +383,17 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == 100 && grantResults.length > 0
-                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            pedirUbicacion();
-            try {
-                if (mapaHome != null) mapaHome.setMyLocationEnabled(true);
-            } catch (SecurityException ignored) {}
+        if (requestCode == 100) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pedirUbicacion();
+                try {
+                    if (mapaHome != null) mapaHome.setMyLocationEnabled(true);
+                } catch (SecurityException ignored) {}
+            }
+            // Después del GPS se piden los de la red mallada (no se pueden pedir los dos juntos)
+            encenderMalla(true);
+        } else if (requestCode == PEDIR_PERMISOS_MALLA) {
+            encenderMalla(false);
         }
     }
 
