@@ -13,12 +13,25 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
-        NOTA DE SEGURIDAD (principio de mínimo privilegio):
-        los permisos BLUETOOTH_*, FOREGROUND_SERVICE, RECEIVE_BOOT_COMPLETED
-        y WAKE_LOCK fueron removidos porque sus componentes (red mesh,
-        EmergencyService) aún no están implementados. Se re-agregarán
-        en la medida que se implementen.
+        Red mallada (Nearby Connections): Bluetooth y Wi-Fi directo para
+        mandar los SOS de celular en celular sin internet.
+        Hasta Android 11 se usaban BLUETOOTH/BLUETOOTH_ADMIN + ubicación;
+        desde Android 12 los permisos BLUETOOTH_SCAN/ADVERTISE/CONNECT y
+        desde Android 13 NEARBY_WIFI_DEVICES.
     -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
+
+    <!-- Foreground Service que mantiene la malla encendida en segundo plano -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="true"
@@ -85,6 +98,12 @@
             android:name=".agregarcontacto"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Servicio de la red mallada: privado, solo lo inicia la app -->
+        <service
+            android:name=".malla.ServicioMalla"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
         <activity
             android:name=".auxilios"
             android:exported="false"

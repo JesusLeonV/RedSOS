@@ -56,6 +56,7 @@ dependencies {
     implementation libs.material
     implementation libs.play.services.maps
     implementation libs.play.services.location
+    implementation libs.play.services.nearby
     implementation libs.recyclerview
 
     implementation platform(libs.firebase.bom)
