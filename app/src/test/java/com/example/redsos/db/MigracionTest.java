@@ -19,7 +19,7 @@ import org.junit.runner.RunWith;
 
 /**
  * Prueba que actualizar la app desde la base versión 3 no borre los datos
- * (antes onUpgrade hacía DROP TABLE) y que las migraciones 4 y 5 funcionen.
+ * (antes onUpgrade hacía DROP TABLE) y que las migraciones 4, 5 y 6 funcionen.
  */
 @RunWith(AndroidJUnit4.class)
 public class MigracionTest {
@@ -39,10 +39,10 @@ public class MigracionTest {
     }
 
     @Test
-    public void migrar_de_v3_a_v5_conserva_los_datos() {
+    public void migrar_de_v3_a_v6_conserva_los_datos() {
         crearBaseVersion3();
 
-        RedSOSDb db = new RedSOSDb(ctx); // al abrirla corre onUpgrade 3 -> 5
+        RedSOSDb db = new RedSOSDb(ctx); // al abrirla corre onUpgrade 3 -> 6
 
         // Los contactos y reportes siguen ahí
         assertEquals(1, db.obtenerTodosContactos().size());
@@ -59,7 +59,10 @@ public class MigracionTest {
 
         // v5: existe la columna firebase_key
         assertTrue(tieneColumna(sql, "reportes", "firebase_key"));
-        assertEquals(5, sql.getVersion());
+        // v6: columnas de la red mallada
+        assertTrue(tieneColumna(sql, "reportes", "de_malla"));
+        assertTrue(tieneColumna(sql, "reportes", "saltos"));
+        assertEquals(6, sql.getVersion());
     }
 
     /** Arma a mano una base como la que tenían los celulares con la versión 3. */

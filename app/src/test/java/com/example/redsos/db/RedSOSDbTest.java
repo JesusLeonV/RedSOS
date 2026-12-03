@@ -145,7 +145,8 @@ public class RedSOSDbTest {
         assertEquals(1, lista.size());
         assertEquals("Peligro", lista.get(0)[1]);
         assertEquals(-20.21, Double.parseDouble(lista.get(0)[3]), 0.00001);
-        assertNull("todavía no tiene clave de Firebase", lista.get(0)[6]);
+        assertEquals("la clave se crea al guardar (sirve para la malla y Firebase)",
+                20, lista.get(0)[6].length());
 
         assertEquals(1, db.eliminarReporte(id));
         assertTrue(db.obtenerTodosReportes().isEmpty());
@@ -155,7 +156,7 @@ public class RedSOSDbTest {
     public void reporte_guarda_clave_firebase_y_se_sincroniza() {
         int id = (int) db.insertarReporte("Ayuda", "x", 1, 2, "/fotos/a.jpg");
 
-        db.guardarClaveFirebase(id, "-Nabc123");
+        db.guardarClaveFirebase(id, "-Nabc123"); // reemplaza la que se generó al guardar
         String[] pendiente = db.obtenerReportesSinSincronizar().get(0);
         assertEquals("-Nabc123", pendiente[7]);
         assertEquals("/fotos/a.jpg", pendiente[5]);
