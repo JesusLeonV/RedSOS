@@ -21,7 +21,7 @@ public class RedSOSDbHelper extends SQLiteOpenHelper {
     private static final String NOMBRE_DB = "redsos.db";
 
     // Si cambiamos las tablas hay que subir este número para que corra onUpgrade()
-    private static final int VERSION = 5;
+    private static final int VERSION = 6;
 
     private static RedSOSDbHelper instancia;
 
@@ -91,6 +91,11 @@ public class RedSOSDbHelper extends SQLiteOpenHelper {
         if (oldVersion < 5) {
             // v5: clave de Firebase en reportes (no se pierde ningún dato)
             db.execSQL(ContratoRedSOS.TablaReportes.AGREGAR_COL_FIREBASE_KEY);
+        }
+        if (oldVersion < 6) {
+            // v6: datos para la red mallada (de dónde vino y cuántos saltos le quedan)
+            db.execSQL(ContratoRedSOS.TablaReportes.AGREGAR_COL_DE_MALLA);
+            db.execSQL(ContratoRedSOS.TablaReportes.AGREGAR_COL_SALTOS);
         }
     }
 

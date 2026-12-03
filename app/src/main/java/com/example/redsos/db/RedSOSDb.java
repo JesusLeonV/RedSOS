@@ -3,12 +3,14 @@ package com.example.redsos.db;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 
 import com.example.redsos.db.ContratoRedSOS.TablaContactos;
 import com.example.redsos.db.ContratoRedSOS.TablaPerfil;
 import com.example.redsos.db.ContratoRedSOS.TablaReportes;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -287,7 +289,33 @@ public class RedSOSDb {
         valores.put(TablaReportes.COL_FECHA, System.currentTimeMillis());
         valores.put(TablaReportes.COL_RUTA_FOTO, rutaFoto);
         valores.put(TablaReportes.COL_SINCRONIZADO, 0);
+        // La clave se crea acá y no al subir: así el reporte tiene la misma
+        // clave en este celular, en los que lo reciben por la malla y en Firebase
+        valores.put(TablaReportes.COL_FIREBASE_KEY, generarClave());
         return db.insert(TablaReportes.NOMBRE_TABLA, null, valores);
+    }
+
+    private static final String CARACTERES_CLAVE =
+            "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+    private static final SecureRandom AZAR = new SecureRandom();
+
+    /**
+     * Genera una clave única de 20 caracteres parecida a las de push() de Firebase:
+     * 8 caracteres con la hora (así quedan ordenadas) y 12 al azar.
+     * Se genera sin internet y sin Firebase.
+     * @return la clave nueva
+     */
+    public static String generarClave() {
+        char[] clave = new char[20];
+        long hora = System.currentTimeMillis();
+        for (int i = 7; i >= 0; i--) {
+            clave[i] = CARACTERES_CLAVE.charAt((int) (hora % 64));
+            hora /= 64;
+        }
+        for (int i = 8; i < 20; i++) {
+            clave[i] = CARACTERES_CLAVE.charAt(AZAR.nextInt(64));
+        }
+        return new String(clave);
     }
 
     /**
@@ -431,7 +459,8 @@ public class RedSOSDb {
      * @return lista de reportes pendientes. Cada uno es:
      *         [0] id, [1] tipo, [2] descripción, [3] latitud, [4] longitud,
      *         [5] ruta de foto, [6] fecha (milisegundos),
-     *         [7] clave de Firebase (null si todavía no tiene)
+     *         [7] clave de Firebase (null si todavía no tiene),
+     *         [8] "1" si llegó por la red mallada
      */
     public List<String[]> obtenerReportesSinSincronizar() {
         List<String[]> lista = new ArrayList<>();
@@ -452,7 +481,8 @@ public class RedSOSDb {
                     String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LONGITUD))),
                     cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_RUTA_FOTO)),
                     String.valueOf(cursor.getLong(cursor.getColumnIndexOrThrow(TablaReportes.COL_FECHA))),
-                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_FIREBASE_KEY))
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_FIREBASE_KEY)),
+                    String.valueOf(cursor.getInt(cursor.getColumnIndexOrThrow(TablaReportes.COL_DE_MALLA)))
             };
             lista.add(fila);
         }
@@ -478,5 +508,102 @@ public class RedSOSDb {
                 TablaReportes._ID + " = ?",
                 new String[]{String.valueOf(id)}
         );
+    }
+
+    // ==================== RED MALLADA ====================
+
+    /**
+     * Revisa si ya tenemos un reporte con esa clave. La red mallada lo usa
+     * para no guardar ni reenviar dos veces el mismo mensaje.
+     *
+     * @param clave la clave única del reporte (la misma que se usa en Firebase)
+     * @return true si ya existe en este celular
+     */
+    public boolean existeReporteConClave(String clave) {
+        SQLiteDatabase db = helper.getReadableDatabase();
+        return DatabaseUtils.queryNumEntries(db, TablaReportes.NOMBRE_TABLA,
+                TablaReportes.COL_FIREBASE_KEY + " = ?", new String[]{clave}) > 0;
+    }
+
+    /**
+     * Guarda un reporte que llegó desde otro celular por la red mallada.
+     * Queda con sincronizado = 0: si este celular tiene internet lo sube
+     * a Firebase (así funciona de "puente" para el que no tiene señal).
+     *
+     * @return el id local, o -1 si ya existía esa clave
+     */
+    public long insertarReporteDeMalla(String clave, String tipo, String descripcion,
+                                       double lat, double lon, long fecha, int saltos) {
+        if (existeReporteConClave(clave)) return -1;
+        SQLiteDatabase db = helper.getWritableDatabase();
+        ContentValues valores = new ContentValues();
+        valores.put(TablaReportes.COL_TIPO, tipo);
+        valores.put(TablaReportes.COL_DESCRIPCION, descripcion);
+        valores.put(TablaReportes.COL_LATITUD, lat);
+        valores.put(TablaReportes.COL_LONGITUD, lon);
+        valores.put(TablaReportes.COL_FECHA, fecha);
+        valores.put(TablaReportes.COL_SINCRONIZADO, 0);
+        valores.put(TablaReportes.COL_FIREBASE_KEY, clave);
+        valores.put(TablaReportes.COL_DE_MALLA, 1);
+        valores.put(TablaReportes.COL_SALTOS, saltos);
+        return db.insert(TablaReportes.NOMBRE_TABLA, null, valores);
+    }
+
+    /**
+     * Reportes públicos recientes que se comparten con un celular que se
+     * acaba de conectar a la malla (así le llegan aunque no estuviera cerca
+     * cuando se crearon). Solo los que ya tienen clave.
+     *
+     * @param desde fecha mínima en milisegundos
+     * @param maximo cuántos como máximo
+     * @return cada uno es [0] clave, [1] tipo, [2] descripción, [3] lat, [4] lon,
+     *         [5] fecha, [6] saltos que le quedan
+     */
+    public List<String[]> obtenerReportesParaMalla(long desde, int maximo) {
+        List<String[]> lista = new ArrayList<>();
+        SQLiteDatabase db = helper.getReadableDatabase();
+        Cursor cursor = db.query(
+                TablaReportes.NOMBRE_TABLA,
+                null,
+                TablaReportes.COL_FIREBASE_KEY + " IS NOT NULL AND " + TablaReportes.COL_FECHA + " >= ?",
+                new String[]{String.valueOf(desde)},
+                null, null,
+                TablaReportes.COL_FECHA + " DESC",
+                String.valueOf(maximo)
+        );
+        while (cursor.moveToNext()) {
+            lista.add(new String[]{
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_FIREBASE_KEY)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_TIPO)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_DESCRIPCION)),
+                    String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LATITUD))),
+                    String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LONGITUD))),
+                    String.valueOf(cursor.getLong(cursor.getColumnIndexOrThrow(TablaReportes.COL_FECHA))),
+                    String.valueOf(cursor.getInt(cursor.getColumnIndexOrThrow(TablaReportes.COL_SALTOS)))
+            });
+        }
+        cursor.close();
+        return lista;
+    }
+
+    /**
+     * Lee un reporte por su id local.
+     * @return [0] tipo, [1] descripción, [2] lat, [3] lon, [4] fecha, [5] clave, o null
+     */
+    public String[] obtenerReporte(long id) {
+        SQLiteDatabase db = helper.getReadableDatabase();
+        try (Cursor cursor = db.query(TablaReportes.NOMBRE_TABLA, null,
+                TablaReportes._ID + " = ?", new String[]{String.valueOf(id)},
+                null, null, null)) {
+            if (!cursor.moveToFirst()) return null;
+            return new String[]{
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_TIPO)),
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_DESCRIPCION)),
+                    String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LATITUD))),
+                    String.valueOf(cursor.getDouble(cursor.getColumnIndexOrThrow(TablaReportes.COL_LONGITUD))),
+                    String.valueOf(cursor.getLong(cursor.getColumnIndexOrThrow(TablaReportes.COL_FECHA))),
+                    cursor.getString(cursor.getColumnIndexOrThrow(TablaReportes.COL_FIREBASE_KEY))
+            };
+        }
     }
 }

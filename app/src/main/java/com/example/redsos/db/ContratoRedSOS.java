@@ -100,10 +100,22 @@ public final class ContratoRedSOS {
         // para que si la subida falla y se reintenta, se use la misma clave
         // y el reporte no quede duplicado en la nube
         public static final String COL_FIREBASE_KEY = "firebase_key";
+        // 1 si el reporte llegó desde otro celular por la red mallada (sin internet)
+        public static final String COL_DE_MALLA = "de_malla";
+        // Cuántos saltos más puede dar por la malla antes de dejar de reenviarse
+        public static final String COL_SALTOS = "saltos";
+        public static final int SALTOS_INICIALES = 5;
 
         // Columna agregada en la versión 5 de la base (ver RedSOSDbHelper.onUpgrade)
         public static final String AGREGAR_COL_FIREBASE_KEY =
                 "ALTER TABLE " + NOMBRE_TABLA + " ADD COLUMN " + COL_FIREBASE_KEY + " TEXT";
+
+        // Columnas agregadas en la versión 6 (red mallada)
+        public static final String AGREGAR_COL_DE_MALLA =
+                "ALTER TABLE " + NOMBRE_TABLA + " ADD COLUMN " + COL_DE_MALLA + " INTEGER DEFAULT 0";
+        public static final String AGREGAR_COL_SALTOS =
+                "ALTER TABLE " + NOMBRE_TABLA + " ADD COLUMN " + COL_SALTOS
+                        + " INTEGER DEFAULT " + SALTOS_INICIALES;
 
         public static final String CREAR_TABLA =
                 "CREATE TABLE " + NOMBRE_TABLA + " (" +
@@ -115,6 +127,8 @@ public final class ContratoRedSOS {
                         COL_FECHA + " INTEGER, " +
                         COL_RUTA_FOTO + " TEXT, " +
                         COL_SINCRONIZADO + " INTEGER DEFAULT 0, " +
-                        COL_FIREBASE_KEY + " TEXT)";
+                        COL_FIREBASE_KEY + " TEXT, " +
+                        COL_DE_MALLA + " INTEGER DEFAULT 0, " +
+                        COL_SALTOS + " INTEGER DEFAULT " + SALTOS_INICIALES + ")";
     }
 }
